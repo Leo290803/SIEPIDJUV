@@ -6,8 +6,6 @@ import {
   Search,
   Plus,
   Pencil,
-  Archive,
-  RotateCcw,
   X,
   Check,
   MapPin,
@@ -48,9 +46,7 @@ export default function Schools({
       }
     }),
     [query, setQuery] = useState(""),
-    [filter, setFilter] = useState("active"),
     [editing, setEditing] = useState(null),
-    [archive, setArchive] = useState(null),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const schools = records || localSchools;
@@ -99,7 +95,7 @@ export default function Schools({
       schools.some((s) => s.id !== editing.id && s.inep === data.inep)
     ) {
       setError(
-        "Já existe uma escola com este código INEP, inclusive entre as arquivadas.",
+        "Já existe uma escola com este código INEP.",
       );
       return;
     }
@@ -129,30 +125,9 @@ export default function Schools({
     }
     setBusy(false);
   };
-  const toggleArchive = async () => {
-    if (busy) return;
-    setBusy(true);
-    const entry = { ...archive, archived: !archive.archived };
-    if (
-      await persist(
-        schools.map((s) => (s.id === archive.id ? entry : s)),
-        entry,
-        true,
-      )
-    ) {
-      setMessage(
-        archive.archived
-          ? "Escola reativada."
-          : "Escola arquivada. O cadastro foi preservado.",
-      );
-      setArchive(null);
-    }
-    setBusy(false);
-  };
   const shown = schools.filter(
     (s) =>
-      (filter === "all" ||
-        (filter === "archived" ? s.archived : !s.archived)) &&
+      !s.archived &&
       normalize([s.name, s.city, s.inep].join(" ")).includes(normalize(query)),
   );
   const {rows, pagination} = useLocalPagination(shown);
@@ -190,15 +165,6 @@ export default function Schools({
                 placeholder="Nome, município ou INEP"
               />
             </label>
-            <select
-              aria-label="Situação das escolas"
-              value={filter}
-              onChange={(e) => {setFilter(e.target.value);pagination.onPage(0);}}
-            >
-              <option value="active">Ativas</option>
-              <option value="archived">Arquivadas</option>
-              <option value="all">Todas</option>
-            </select>
           </div>
         </div>
         <div className="school-list">
@@ -223,9 +189,6 @@ export default function Schools({
                   </small>
                 )}
               </div>
-              <span className={"tag " + (s.archived ? "draft" : "live")}>
-                {s.archived ? "Arquivada" : "Ativa"}
-              </span>
               {!readOnly && (
                 <div className="school-actions">
                   {onOpenSchool && (
@@ -243,21 +206,6 @@ export default function Schools({
                   >
                     <Pencil size={14} />
                     Editar
-                  </button>
-                  <button
-                    className="secondary"
-                    aria-label={`${s.archived ? "Reativar" : "Arquivar"} ${s.name}`}
-                    onClick={() => {
-                      setArchive(s);
-                      setError("");
-                    }}
-                  >
-                    {s.archived ? (
-                      <RotateCcw size={14} />
-                    ) : (
-                      <Archive size={14} />
-                    )}
-                    <span>{s.archived ? "Reativar" : "Arquivar"}</span>
                   </button>
                 </div>
               )}
@@ -375,43 +323,6 @@ export default function Schools({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-      {archive && (
-        <div className="modal-backdrop">
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="archive-title"
-          >
-            <h2 id="archive-title">
-              {archive.archived ? "Reativar" : "Arquivar"} escola?
-            </h2>
-            <p>{archive.name}</p>
-            <div className="info-box">
-              {archive.archived
-                ? "A escola voltará à lista de escolas ativas."
-                : "O cadastro será preservado e poderá ser reativado a qualquer momento."}
-            </div>
-            {error && (
-              <p className="school-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="school-form-footer">
-              <button className="secondary" onClick={() => setArchive(null)}>
-                Cancelar
-              </button>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={toggleArchive}
-              >
-                Confirmar {archive.archived ? "reativação" : "arquivamento"}
-              </button>
-            </div>
           </div>
         </div>
       )}

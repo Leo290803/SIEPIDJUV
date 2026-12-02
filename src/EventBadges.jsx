@@ -59,7 +59,7 @@ export default function EventBadges({events,schools,api,tenant}) {
  return <section className="panel event-badges">
   <h2>Crachás do evento</h2><p className="panel-desc">Atletas precisam de inscrição aprovada. A comissão técnica passa por aprovação separada. A foto é obrigatória para emitir.</p>
   <div className="badge-filters">
-   <label>Evento<select aria-label="Evento dos crachás" value={eventId} disabled={busy} onChange={e=>{setEventId(e.target.value);setOffset(0);}}><option value="">Selecione o evento</option>{events.map(e=><option key={e.id} value={e.id}>{e.name} · {e.year}{e.status==='Arquivado'?' · Arquivado':''}</option>)}</select></label>
+   <label>Evento<select aria-label="Evento dos crachás" value={eventId} disabled={busy} onChange={e=>{setEventId(e.target.value);setOffset(0);}}><option value="">Selecione o evento</option>{events.map(e=><option key={e.id} value={e.id}>{e.name} · {e.year}{e.status==='Arquivado'?' · Somente histórico':''}</option>)}</select></label>
    <label>Escola<select aria-label="Escola dos crachás" value={schoolId} disabled={busy} onChange={e=>{setSchoolId(e.target.value);setOffset(0);}}><option value="">Todas as escolas</option>{schools.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
    <label>Perfil<select aria-label="Perfil dos crachás" value={role} disabled={busy} onChange={e=>{setRole(e.target.value);setOffset(0);}}><option value="">Todos</option><option value="athlete">Atletas</option><option value="staff">Comissão técnica</option><option value="responsible">Responsáveis</option></select></label>
   </div>

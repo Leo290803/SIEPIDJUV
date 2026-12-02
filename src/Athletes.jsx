@@ -12,8 +12,6 @@ import {
   Check,
   X,
   Pencil,
-  Archive,
-  RotateCcw,
   FilterX,
 } from "lucide-react";
 import { athleteEventPending } from "./eventRequirements.js";
@@ -53,9 +51,7 @@ export default function Athletes({
     }),
     [query, setQuery] = useState(remote?.filters.query || ""),
     [schoolFilter, setSchoolFilter] = useState(remote?.filters.schoolId || schoolId || ""),
-    [status, setStatus] = useState(remote?.filters.status || "active"),
     [editing, setEditing] = useState(null),
-    [archive, setArchive] = useState(null),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const records = providedRecords || localRecords;
@@ -148,7 +144,7 @@ export default function Athletes({
       )
     ) {
       setError(
-        "Este CPF já está cadastrado. Consulte também os atletas de outras escolas e os arquivados.",
+        "Este CPF já está cadastrado. Consulte também os atletas de outras escolas.",
       );
       return;
     }
@@ -190,39 +186,19 @@ export default function Athletes({
     }
     setBusy(false);
   };
-  const toggle = async () => {
-    if (busy) return;
-    setBusy(true);
-    const entry = { ...archive, archived: !archive.archived };
-    if (
-      await persist(
-        records.map((r) => (r.id === archive.id ? entry : r)),
-        entry,
-      )
-    ) {
-      setMessage(
-        archive.archived
-          ? "Atleta reativado."
-          : "Atleta arquivado. O cadastro foi preservado.",
-      );
-      setArchive(null);
-    }
-    setBusy(false);
-  };
   const scoped = records.filter((r) => !schoolId || r.schoolId === schoolId);
-  useServerFilters(remote, {query, schoolId:schoolFilter, status});
+  useServerFilters(remote, {query, schoolId:schoolFilter, status:"active"});
   const shown = remote ? records : scoped.filter(
     (r) =>
       (!schoolFilter || r.schoolId === schoolFilter) &&
-      (status === "all" ||
-        (status === "archived" ? r.archived : !r.archived)) &&
+      !r.archived &&
       normalize(
         [r.name, r.cpf, schoolName(r)].join(" ").replace(/[.\-]/g, ""),
       ).includes(normalize(query.replace(/[.\-]/g, ""))),
   );
   const localPage = useLocalPagination(remote ? [] : shown);
   const total = remote?.total ?? shown.length;
-  const filtersChanged = !!query || status !== "active" || (!schoolId && !!schoolFilter);
+  const filtersChanged = !!query || (!schoolId && !!schoolFilter);
   return (
     <section className="athlete-directory">
       {message && (
@@ -271,24 +247,13 @@ export default function Athletes({
                 .map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
-                    {s.archived ? " (arquivada)" : ""}
                   </option>
                 ))}
             </select>
           )}
-          <select
-            aria-label="Situação dos atletas"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="active">Ativos</option>
-            <option value="archived">Arquivados</option>
-            <option value="all">Todos</option>
-          </select>
           {filtersChanged && (
             <button type="button" className="secondary" onClick={() => {
               setQuery("");
-              setStatus("active");
               setSchoolFilter(schoolId || "");
             }}>
               <FilterX size={15} />
@@ -313,8 +278,7 @@ export default function Athletes({
               {(remote ? shown : localPage.rows).map((r) => {
                 const profile = event && r.eventProfiles?.[String(event.id)];
                 const complete = profile?.status === "complete" && !athleteEventPending(r, event).length;
-                const [tone, label] = r.archived ? ["draft", "Arquivado"]
-                  : !event ? ["live", "Ativo"]
+                const [tone, label] = !event ? ["live", "Ativo"]
                   : !profile ? ["draft", "Não cadastrado neste evento"]
                   : complete ? ["live", "Cadastro completo"] : ["warning", "Cadastro em rascunho"];
                 return (
@@ -335,15 +299,6 @@ export default function Athletes({
                       <div className="school-actions">
                         <button type="button" className="secondary" aria-label={`Editar ${r.name}`} onClick={() => open(r)}>
                           <Pencil size={14} /> Editar
-                        </button>
-                        <button type="button" className="secondary"
-                          aria-label={`${r.archived ? "Reativar" : "Arquivar"} ${r.name}`}
-                          onClick={() => {
-                            setArchive(r);
-                            setError("");
-                          }}>
-                          {r.archived ? <RotateCcw size={14} /> : <Archive size={14} />}
-                          {r.archived ? "Reativar" : "Arquivar"}
                         </button>
                       </div>
                     </td>
@@ -465,7 +420,6 @@ export default function Athletes({
                       .map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
-                          {s.archived ? " (arquivada)" : ""}
                         </option>
                       ))}
                   </select>
@@ -473,7 +427,7 @@ export default function Athletes({
               )}
               {!schools.some((s) => !s.archived) && !editing.id && (
                 <p className="school-error">
-                  Cadastre ou reative uma escola antes de cadastrar atletas.
+                  Cadastre uma escola antes de cadastrar atletas.
                 </p>
               )}
               <PersonIdentityFields person={editing} />
@@ -496,40 +450,6 @@ export default function Athletes({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-      {archive && (
-        <div className="modal-backdrop">
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="archive-athlete-title"
-          >
-            <h2 id="archive-athlete-title">
-              {archive.archived ? "Reativar" : "Arquivar"} atleta?
-            </h2>
-            <p>
-              {archive.name} · {schoolName(archive)}
-            </p>
-            <div className="info-box">
-              O cadastro será preservado. Nesta etapa, esta ação não altera
-              inscrições em eventos.
-            </div>
-            {error && (
-              <p className="school-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="school-form-footer">
-              <button className="secondary" onClick={() => setArchive(null)}>
-                Cancelar
-              </button>
-              <button className="primary" disabled={busy} onClick={toggle}>
-                Confirmar {archive.archived ? "reativação" : "arquivamento"}
-              </button>
-            </div>
           </div>
         </div>
       )}

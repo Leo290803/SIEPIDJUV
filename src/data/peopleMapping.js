@@ -121,7 +121,7 @@ export function issueMessages(issues, event) {
     proof_required: "Selecione uma prova.",
     proof_capacity_required:
       "A secretaria precisa configurar a quantidade de vagas desta prova.",
-    school_archived: "A escola está arquivada.",
+    school_archived: "A escola está indisponível.",
     category_disabled: "A categoria está desativada.",
     proof_disabled: "A prova está desativada.",
     guardian_birth_after_event: "O nascimento deve ser anterior ou igual ao início do evento.",

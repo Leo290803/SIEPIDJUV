@@ -149,14 +149,14 @@ export function EventForm({ event, onSave, onClose }) {
                 <input type="date" name="end" defaultValue={event?.end || ""} />
               </label>
             </div>
-            {event && (
+            {event?.status === "Arquivado" && <input type="hidden" name="status" value={event.status} />}
+            {event && event.status !== "Arquivado" && (
               <label>
                 Situação
                 <select name="status" defaultValue={event.status}>
                   <option>Rascunho</option>
                   <option>Inscrições abertas</option>
                   <option>Encerrado</option>
-                  <option>Arquivado</option>
                 </select>
               </label>
             )}

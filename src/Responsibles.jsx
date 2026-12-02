@@ -199,7 +199,7 @@ export default function Responsibles({
     }
     if (action.status === "Aprovado" && (!school || school.archived)) {
       setError(
-        "Não é possível aprovar vínculo com escola arquivada ou indisponível.",
+        "Não é possível aprovar vínculo com escola indisponível.",
       );
       return;
     }
@@ -469,7 +469,7 @@ export default function Responsibles({
               </label>
               {!schools.some((s) => !s.archived) && (
                 <p className="school-error">
-                  Cadastre ou reative uma escola antes de continuar.
+                  Cadastre uma escola antes de continuar.
                 </p>
               )}
               <label>

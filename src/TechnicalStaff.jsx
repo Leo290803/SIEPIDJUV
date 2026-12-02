@@ -10,8 +10,6 @@ import {
   Check,
   X,
   Pencil,
-  Archive,
-  RotateCcw,
 } from "lucide-react";
 import { initialSchools } from "./Schools.jsx";
 
@@ -58,10 +56,8 @@ export default function TechnicalStaff({
   const records = providedRecords || localRecords;
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState(remote?.filters.query || "");
-  const [filter, setFilter] = useState(remote?.filters.status || "active");
   const [schoolFilter, setSchoolFilter] = useState(remote?.filters.schoolId || schoolId || "");
   const [editing, setEditing] = useState(null);
-  const [archiving, setArchiving] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [eventStatuses,setEventStatuses]=useState({});
@@ -106,12 +102,11 @@ export default function TechnicalStaff({
   const schoolName = (record) =>
     schools.find((s) => s.id === record.schoolId)?.name || record.school;
   const scoped = records.filter((r) => !schoolId || r.schoolId === schoolId);
-  useServerFilters(remote, {query, schoolId:schoolFilter, status:filter});
+  useServerFilters(remote, {query, schoolId:schoolFilter, status:"active"});
   const shown = remote ? records : scoped.filter(
     (r) =>
       (!schoolFilter || r.schoolId === schoolFilter) &&
-      (filter === "all" ||
-        (filter === "archived" ? r.archived : !r.archived)) &&
+      !r.archived &&
       normalize(
         [r.name, r.position, r.email, r.registration, schoolName(r)].join(" "),
       ).includes(normalize(query)),
@@ -177,7 +172,7 @@ export default function TechnicalStaff({
       )
     ) {
       setError(
-        "Já existe um profissional com este e-mail nesta escola. Confira também os arquivados.",
+        "Já existe um profissional com este e-mail nesta escola.",
       );
       return;
     }
@@ -210,25 +205,6 @@ export default function TechnicalStaff({
     setEditing(record);
     setError("");
     setMessage("");
-  }
-  async function toggleArchive() {
-    if (busy) return;
-    setBusy(true);
-    const entry = { ...archiving, archived: !archiving.archived };
-    if (
-      await persist(
-        records.map((r) => (r.id === archiving.id ? entry : r)),
-        entry,
-      )
-    ) {
-      setMessage(
-        archiving.archived
-          ? "Profissional reativado."
-          : "Profissional arquivado. O cadastro foi preservado.",
-      );
-      setArchiving(null);
-    }
-    setBusy(false);
   }
   return (
     <section>
@@ -273,18 +249,8 @@ export default function TechnicalStaff({
                 .map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
-                    {s.archived ? " (arquivada)" : ""}
                   </option>
                 ))}
-            </select>
-            <select
-              aria-label="Situação dos profissionais"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="active">Ativos</option>
-              <option value="archived">Arquivados</option>
-              <option value="all">Todos</option>
             </select>
           </div>
         </div>
@@ -319,16 +285,12 @@ export default function TechnicalStaff({
                     <span
                       className={
                         "tag " +
-                        (r.archived
-                          ? "draft"
-                          : personDataIssues(r).length
+                        (personDataIssues(r).length
                             ? "warning"
                             : "live")
                       }
                     >
-                      {r.archived
-                        ? "Arquivado"
-                        : personDataIssues(r).length
+                      {personDataIssues(r).length
                           ? "Completar dados"
                           : "Ativo"}
                     </span>
@@ -345,21 +307,6 @@ export default function TechnicalStaff({
                       >
                         <Pencil size={14} />
                         Editar
-                      </button>
-                      <button
-                        className="secondary"
-                        aria-label={`${r.archived ? "Reativar" : "Arquivar"} ${r.name}`}
-                        onClick={() => {
-                          setArchiving(r);
-                          setError("");
-                        }}
-                      >
-                        {r.archived ? (
-                          <RotateCcw size={14} />
-                        ) : (
-                          <Archive size={14} />
-                        )}{" "}
-                        {r.archived ? "Reativar" : "Arquivar"}
                       </button>
                     </div>
                   </td>
@@ -430,7 +377,6 @@ export default function TechnicalStaff({
                     .map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
-                        {s.archived ? " (arquivada)" : ""}
                       </option>
                     ))}
                 </select>
@@ -502,45 +448,6 @@ export default function TechnicalStaff({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-      {archiving && (
-        <div className="modal-backdrop">
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="archive-staff-title"
-          >
-            <h2 id="archive-staff-title">
-              {archiving.archived ? "Reativar" : "Arquivar"} profissional?
-            </h2>
-            <p>
-              {archiving.name} · {schoolName(archiving)}
-            </p>
-            <div className="info-box">
-              O cadastro e as seleções em rascunhos anteriores serão
-              preservados. Profissionais arquivados não estarão disponíveis para
-              novas seleções.
-            </div>
-            {error && (
-              <p className="school-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="school-form-footer">
-              <button className="secondary" onClick={() => setArchiving(null)}>
-                Cancelar
-              </button>
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={toggleArchive}
-              >
-                Confirmar {archiving.archived ? "reativação" : "arquivamento"}
-              </button>
-            </div>
           </div>
         </div>
       )}

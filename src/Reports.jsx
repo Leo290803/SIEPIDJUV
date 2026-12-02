@@ -94,7 +94,6 @@ export default function Reports({ api, events, schools, institution }) {
         <label>Ano de nascimento final<input aria-label="Ano de nascimento final" type="number" min="1900" max={new Date().getFullYear()} value={filters.yearTo} disabled={exporting} onChange={e => change("yearTo", e.target.value)} /></label>
         {select("photo", "Foto de identificação", [{ id: "with", label: "Com foto" }, { id: "without", label: "Sem foto" }], "Com e sem foto")}
         {PROFILE_TYPES.includes(filters.type) && select("profileStatus", "Situação do cadastro", ["Pendente", "Aprovado", "Recusado", "Encerrado"].map(id => ({ id, label: id })), "Todas")}
-        {[...PROFILE_TYPES, "schools", "events"].includes(filters.type) && <label className="report-checkbox"><input type="checkbox" checked={filters.includeArchived} disabled={exporting} onChange={e => change("includeArchived", e.target.checked)} />Incluir cadastros arquivados</label>}
       </div></details>
     </div>
     <div className="panel report-results">

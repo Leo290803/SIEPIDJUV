@@ -5,8 +5,8 @@ import { readableError } from "./data/client.js";
 
 const roles={athlete:"Atleta",staff:"Comissão técnica",responsible:"Responsável escolar"};
 const reasons={
-  event_archived:"Evento arquivado",
-  school_archived:"Escola arquivada",
+  event_archived:"Evento indisponível",
+  school_archived:"Escola indisponível",
   registration_draft:"Concluir e enviar a inscrição",
   registration_correction:"Corrigir e reenviar a inscrição",
   registration_approval:"Aguardando aprovação da inscrição",
