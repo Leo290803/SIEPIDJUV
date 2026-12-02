@@ -865,7 +865,7 @@ try {
     .getByRole("button", { name: "Salvar atleta", exact: true })
     .click();
   await page
-    .getByRole("heading", { name: "Atleta conectado", exact: true })
+    .getByRole("rowheader", { name: "Atleta conectado", exact: true })
     .waitFor();
   assert.equal(tables.people.length, 1);
   assert.equal(tables.person_photos.filter(p=>p.is_current).length,1);

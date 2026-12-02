@@ -295,3 +295,89 @@
 
 .badge-empty-review {display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:8px;}
 .badge-empty-review a {color:#285c94;}
+
+.athlete-directory .athlete-directory-panel {
+  overflow: hidden;
+  padding: 0;
+  border-radius: 12px;
+}
+.athlete-directory-heading,
+.athlete-directory .athlete-directory-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+}
+.athlete-directory-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid #dce5ef;
+}
+.athlete-directory-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 16px;
+}
+.athlete-directory-heading h2 span {
+  border-radius: 99px;
+  padding: 4px 8px;
+  background: #e9f1fa;
+  color: #204971;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.athlete-directory .athlete-directory-filters {
+  justify-content: flex-start;
+}
+.athlete-directory-filters .search {
+  flex: 1 1 220px;
+  max-width: 380px;
+}
+.athlete-directory .athlete-directory-scroll {
+  border: 0;
+  border-top: 1px solid #dce5ef;
+  border-radius: 0;
+}
+.athlete-directory-table {
+  min-width: 690px;
+  font-variant-numeric: tabular-nums;
+}
+.athlete-directory-table th,
+.athlete-directory-table td {
+  padding: 8px 14px;
+  text-align: left;
+  vertical-align: middle;
+}
+.athlete-directory-table thead th {
+  background: #eef4fa;
+  color: #234969;
+}
+.athlete-directory-table tbody tr:nth-child(even) { background: #f8fafd; }
+.athlete-directory-table tbody tr:hover,
+.athlete-directory-table tbody tr:focus-within { background: #eff6fd; }
+.athlete-directory-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+}
+.athlete-directory-person .avatar {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  background: #e1edf9;
+  color: #244c77;
+  font-weight: 700;
+}
+.athlete-directory-table .tag {
+  display: inline-block;
+  border-radius: 99px;
+  padding: 4px 8px;
+}
+.athlete-directory-table .school-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}

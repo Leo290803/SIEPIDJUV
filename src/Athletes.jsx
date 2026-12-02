@@ -13,6 +13,7 @@ import {
   Pencil,
   Archive,
   RotateCcw,
+  FilterX,
 } from "lucide-react";
 import { athleteEventPending } from "./eventRequirements.js";
 import EventAthleteForm from "./EventAthleteForm.jsx";
@@ -218,8 +219,10 @@ export default function Athletes({
         [r.name, r.cpf, schoolName(r)].join(" ").replace(/[.\-]/g, ""),
       ).includes(normalize(query.replace(/[.\-]/g, ""))),
   );
+  const total = remote?.total ?? shown.length;
+  const filtersChanged = !!query || status !== "active" || (!schoolId && !!schoolFilter);
   return (
-    <section>
+    <section className="athlete-directory">
       {message && (
         <div className="school-success" role="status">
           <Check size={16} />
@@ -231,143 +234,133 @@ export default function Athletes({
           {error}
         </p>
       )}
-      <div className="panel">
-        <div className="section-title">
-          <span className="record-count">
-            {remote?.total ?? shown.length} {(remote?.total ?? shown.length) === 1 ? "atleta" : "atletas"}
-          </span>
-          <div className="school-tools">
-            <button
-              className="primary"
-              onClick={() => open(schoolId ? { schoolId } : {})}
-            >
-              <Plus size={17} />
-              Cadastrar atleta
-            </button>
-            <label className="search">
-              <Search size={16} />
-              <input
-                aria-label="Buscar atletas"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={schoolId ? "Nome ou CPF" : "Nome, CPF ou escola"}
-              />
-            </label>
-            {!schoolId && (
-              <select
-                disabled={!!schoolId}
-                aria-label="Filtrar por escola"
-                value={schoolFilter}
-                onChange={(e) => setSchoolFilter(e.target.value)}
-              >
-                <option value="">Todas as escolas</option>
-                {schools
-                  .filter((s) => !schoolId || s.id === schoolId)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {s.archived ? " (arquivada)" : ""}
-                    </option>
-                  ))}
-              </select>
-            )}
-            <select
-              aria-label="Situação dos atletas"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="active">Ativos</option>
-              <option value="archived">Arquivados</option>
-              <option value="all">Todos</option>
-            </select>
-          </div>
+      <div className="panel athlete-directory-panel">
+        <div className="athlete-directory-heading">
+          <h2>Cadastros <span>{total} {total === 1 ? "atleta" : "atletas"}</span></h2>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => open(schoolId ? { schoolId } : {})}
+          >
+            <Plus size={17} />
+            Cadastrar atleta
+          </button>
         </div>
-        {shown.map((r) => (
-          <article className="school-row" key={r.id}>
-            <span className="avatar pastel">
-              {r.name
-                .split(" ")
-                .filter(Boolean)
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join("")}
-            </span>
-            <div className="school-info">
-              <h3>{r.name}</h3>
-              {!schoolId && <p>{schoolName(r)}</p>}
-              <small>
-                {r.birth
-                  ? `Nascimento: ${r.birth.split("-").reverse().join("/")}`
-                  : "Nascimento não informado"}
-                {r.cpf && ` · CPF: ***.***.***-${r.cpf.slice(-2)}`}
-              </small>
-            </div>
-            <span
-              className={
-                "tag " +
-                (r.archived
-                  ? "draft"
-                  : event
-                    ? !r.eventProfiles?.[String(event.id)]
-                      ? "draft"
-                      : r.eventProfiles[String(event.id)].status ===
-                            "complete" && !athleteEventPending(r, event).length
-                        ? "live"
-                        : "warning"
-                    : "live")
-              }
+        <div className="school-tools athlete-directory-filters">
+          <label className="search">
+            <Search size={16} />
+            <input
+              aria-label="Buscar atletas"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={schoolId ? "Nome ou CPF" : "Nome, CPF ou escola"}
+            />
+          </label>
+          {!schoolId && (
+            <select
+              disabled={!!schoolId}
+              aria-label="Filtrar por escola"
+              value={schoolFilter}
+              onChange={(e) => setSchoolFilter(e.target.value)}
             >
-              {r.archived
-                ? "Arquivado"
-                : event
-                  ? !r.eventProfiles?.[String(event.id)]
-                    ? "Não cadastrado neste evento"
-                    : r.eventProfiles[String(event.id)].status === "complete" &&
-                        !athleteEventPending(r, event).length
-                      ? "Cadastro completo"
-                      : "Cadastro em rascunho"
-                  : "Ativo"}
-            </span>
-            <div className="school-actions">
-              <button
-                className="secondary"
-                aria-label={`Editar ${r.name}`}
-                onClick={() => open(r)}
-              >
-                <Pencil size={14} />
-                Editar
-              </button>
-              <button
-                className="secondary"
-                aria-label={`${r.archived ? "Reativar" : "Arquivar"} ${r.name}`}
-                onClick={() => {
-                  setArchive(r);
-                  setError("");
-                }}
-              >
-                {r.archived ? <RotateCcw size={14} /> : <Archive size={14} />}{" "}
-                {r.archived ? "Reativar" : "Arquivar"}
-              </button>
-            </div>
-          </article>
-        ))}
-        {!shown.length && (
-          <div className="empty">
-            <Users size={32} />
-            <h3>
-              {scoped.length
-                ? "Nenhum atleta encontrado"
-                : "Nenhum atleta cadastrado"}
-            </h3>
-            <p>
-              {scoped.length
-                ? "Altere os filtros ou faça um novo cadastro."
-                : schoolId
-                  ? "Cadastre o primeiro atleta neste evento."
-                  : "Cadastre o primeiro atleta e selecione a escola."}
-            </p>
-          </div>
-        )}
+              <option value="">Todas as escolas</option>
+              {schools
+                .filter((s) => !schoolId || s.id === schoolId)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                    {s.archived ? " (arquivada)" : ""}
+                  </option>
+                ))}
+            </select>
+          )}
+          <select
+            aria-label="Situação dos atletas"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="active">Ativos</option>
+            <option value="archived">Arquivados</option>
+            <option value="all">Todos</option>
+          </select>
+          {filtersChanged && (
+            <button type="button" className="secondary" onClick={() => {
+              setQuery("");
+              setStatus("active");
+              setSchoolFilter(schoolId || "");
+            }}>
+              <FilterX size={15} />
+              Limpar filtros
+            </button>
+          )}
+        </div>
+        <div className="table-scroll athlete-directory-scroll" role="region" aria-label="Tabela de atletas" tabIndex={0}>
+          <table className="athlete-directory-table" aria-label="Cadastros de atletas" aria-busy={remote?.loading || undefined}>
+            <thead>
+              <tr>
+                <th scope="col">Atleta</th>
+                {!schoolId && <th scope="col">Escola</th>}
+                <th scope="col">Nascimento</th>
+                <th scope="col">CPF</th>
+                <th scope="col">Situação</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => {
+                const profile = event && r.eventProfiles?.[String(event.id)];
+                const complete = profile?.status === "complete" && !athleteEventPending(r, event).length;
+                const [tone, label] = r.archived ? ["draft", "Arquivado"]
+                  : !event ? ["live", "Ativo"]
+                  : !profile ? ["draft", "Não cadastrado neste evento"]
+                  : complete ? ["live", "Cadastro completo"] : ["warning", "Cadastro em rascunho"];
+                return (
+                  <tr key={r.id}>
+                    <th scope="row">
+                      <div className="athlete-directory-person">
+                        <span className="avatar pastel" aria-hidden="true">
+                          {r.name.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join("")}
+                        </span>
+                        <span>{r.name}</span>
+                      </div>
+                    </th>
+                    {!schoolId && <td>{schoolName(r) || "—"}</td>}
+                    <td>{r.birth ? r.birth.split("-").reverse().join("/") : "—"}</td>
+                    <td>{r.cpf ? `***.***.***-${r.cpf.slice(-2)}` : "—"}</td>
+                    <td><span className={`tag ${tone}`}>{label}</span></td>
+                    <td>
+                      <div className="school-actions">
+                        <button type="button" className="secondary" aria-label={`Editar ${r.name}`} onClick={() => open(r)}>
+                          <Pencil size={14} /> Editar
+                        </button>
+                        <button type="button" className="secondary"
+                          aria-label={`${r.archived ? "Reativar" : "Arquivar"} ${r.name}`}
+                          onClick={() => {
+                            setArchive(r);
+                            setError("");
+                          }}>
+                          {r.archived ? <RotateCcw size={14} /> : <Archive size={14} />}
+                          {r.archived ? "Reativar" : "Arquivar"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!shown.length && (
+                <tr>
+                  <td colSpan={schoolId ? 5 : 6}>
+                    <div className="empty">
+                      <Users size={28} />
+                      <h3>{remote?.loading ? "Carregando atletas…" : filtersChanged ? "Nenhum atleta encontrado" : "Nenhum atleta cadastrado"}</h3>
+                      {!remote?.loading && <p>{filtersChanged ? "Altere os filtros para buscar novamente." : "Use Cadastrar atleta para começar."}</p>}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
       {remote && <ServerPagination {...remote} />}
       {editing && event && (
