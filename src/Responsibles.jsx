@@ -15,7 +15,7 @@ export const initialResponsibles = [
   name,
   schoolId: String(i),
   school: initialSchools[i].name,
-  position: "Responsável escolar",
+  position: "Gestor escolar",
   email: "",
   phone: "",
   status: "Pendente",
@@ -122,7 +122,7 @@ export default function Responsibles({
         (r) => r.id !== form.id && r.schoolId === f.schoolId && r.cpf === f.cpf,
       )
     ) {
-      setError("Este CPF já tem cadastro de responsável nesta escola.");
+      setError("Este CPF já tem cadastro de gestor nesta escola.");
       return;
     }
     const school = schools.find(
@@ -171,8 +171,8 @@ export default function Responsibles({
       closeRecord();
       setMessage(
         form.id
-          ? "Dados do responsável atualizados."
-          : connected ? "Responsável cadastrado. Confira a escola e use Gerar acesso." : "Responsável cadastrado. O vínculo aguarda análise.",
+          ? "Dados do gestor atualizados."
+          : connected ? "Gestor cadastrado. Confira a escola e use Gerar acesso." : "Gestor cadastrado. O vínculo aguarda análise.",
       );
     }
     setBusy(false);
@@ -184,7 +184,7 @@ export default function Responsibles({
     const school = schools.find((s) => s.id === action.record.schoolId);
     if (connected && action.status === "Aprovado" && !action.record.userId) {
       setError(
-        "A conta ainda não está vinculada. Use Gerar acesso para cadastrar a conta deste responsável.",
+        "A conta ainda não está vinculada. Use Gerar acesso para cadastrar a conta deste gestor.",
       );
       return;
     }
@@ -265,12 +265,12 @@ export default function Responsibles({
         <span className="eyebrow">ACESSO DO RESPONSÁVEL</span>
         <h2>{accessResult.school}</h2>
         <p>Usuário (CPF): <strong>{accessResult.username}</strong></p>
-        {accessResult.created ? <><p>Senha inicial: <strong>{accessResult.initial_password}</strong></p><p>Entregue estes dados diretamente ao responsável. Nenhum e-mail foi enviado.</p></> : <p>A conta já existia. A senha atual foi preservada.</p>}
+        {accessResult.created ? <><p>Senha inicial: <strong>{accessResult.initial_password}</strong></p><p>Entregue estes dados diretamente ao gestor. Nenhum e-mail foi enviado.</p></> : <p>A conta já existia. A senha atual foi preservada.</p>}
       </div>}
       <div className="panel">
         <div className="section-title">
           <span className="record-count">
-            {remote?.total ?? shown.length} {(remote?.total ?? shown.length) === 1 ? "responsável" : "responsáveis"}
+            {remote?.total ?? shown.length} {(remote?.total ?? shown.length) === 1 ? "gestor" : "gestores"}
           </span>
           <div className="school-tools">
             <button
@@ -282,12 +282,12 @@ export default function Responsibles({
               }}
             >
               <Plus size={17} />
-              Cadastrar responsável
+              Cadastrar gestor
             </button>
             <label className="search">
               <Search size={16} />
               <input
-                aria-label="Buscar responsáveis"
+                aria-label="Buscar gestores"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Nome, CPF, e-mail ou escola"
@@ -354,7 +354,7 @@ export default function Responsibles({
             <div className="school-actions">
               <button
                 className="secondary"
-                aria-label={`Editar responsável ${r.name}`}
+                aria-label={`Editar gestor ${r.name}`}
                 onClick={() => {
                   if (onOpenRecord) onOpenRecord(r);
                   else setForm(r);
@@ -396,7 +396,7 @@ export default function Responsibles({
         ))}
         {!shown.length && (
           <div className="empty">
-            Nenhum responsável encontrado para estes filtros.
+            Nenhum gestor encontrado para estes filtros.
           </div>
         )}
       </div>
@@ -418,7 +418,7 @@ export default function Responsibles({
             </button>
             <span className="eyebrow">VÍNCULO ESCOLAR</span>
             <h2 id="responsible-title">
-              {form.id ? "Editar responsável" : "Cadastrar responsável"}
+              {form.id ? "Editar gestor" : "Cadastrar gestor"}
             </h2>
             <form onSubmit={save}>
               {connected && <PersonPhoto photo={form.photo} value={photoChange} onChange={setPhotoChange} disabled={busy} />}
@@ -519,7 +519,7 @@ export default function Responsibles({
                   Cancelar
                 </button>
                 <button className="primary" type="submit" disabled={busy}>
-                  Salvar responsável
+                  Salvar gestor
                 </button>
               </div>
             </form>

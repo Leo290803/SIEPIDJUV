@@ -1708,8 +1708,8 @@ try {
   await notificationPanel.getByRole('button',{name:'Abrir inscrição',exact:true}).first().click();
   await page.getByRole('dialog',{name:'Análise da inscrição',exact:true}).waitFor();
   await page.getByRole('button',{name:'Fechar histórico',exact:true}).click();
-  await page.getByRole("button",{name:"Responsáveis",exact:true}).click();
-  await page.getByRole("button",{name:"Cadastrar responsável",exact:true}).click();
+  await page.getByRole("button",{name:"Gestores",exact:true}).click();
+  await page.getByRole("button",{name:"Cadastrar gestor",exact:true}).click();
   await page.getByLabel("Nome completo *",{exact:true}).fill("Responsável com foto");
   await page.getByLabel("CPF *",{exact:true}).fill("11144477735");
   await page.getByLabel("Data de nascimento *",{exact:true}).fill("1990-01-01");
@@ -1718,14 +1718,14 @@ try {
   await page.getByLabel("Cargo ou função *",{exact:true}).fill("Diretor");
   await page.getByLabel("Foto de identificação",{exact:true}).setInputFiles({name:"responsavel.png",mimeType:"image/png",buffer:portrait});
   await page.getByRole("img",{name:"Prévia da foto de identificação"}).waitFor();
-  await page.getByRole("button",{name:"Salvar responsável",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar gestor",exact:true}).click();
   await page.getByRole("dialog").waitFor({state:"detached"});
   const responsiblePerson=tables.people.find(p=>p.full_name==='Responsável com foto');
   assert.ok(tables.person_photos.some(p=>p.person_id===responsiblePerson.id&&p.is_current));
-  await page.getByRole("button",{name:"Editar responsável Responsável com foto",exact:true}).click();
+  await page.getByRole("button",{name:"Editar gestor Responsável com foto",exact:true}).click();
   await page.getByRole("img",{name:"Prévia da foto de identificação"}).waitFor();
   await page.getByRole("button",{name:"Remover foto",exact:true}).click();
-  await page.getByRole("button",{name:"Salvar responsável",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar gestor",exact:true}).click();
   await page.getByRole("dialog").waitFor({state:"detached"});
   assert.equal(tables.person_photos.some(p=>p.person_id===responsiblePerson.id&&p.is_current),false);
   assert.ok(tables.person_photos.some(p=>p.person_id===responsiblePerson.id&&p.status==='superseded'));

@@ -29,7 +29,7 @@ test("URLs de todos os menus resolvem para a área e página corretas", () => {
         "Visão geral",
         "Eventos",
         "Escolas",
-        "Responsáveis",
+        "Gestores",
         "Atletas",
         "Comissão técnica",
         "Inscrições",

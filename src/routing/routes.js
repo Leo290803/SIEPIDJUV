@@ -3,7 +3,7 @@ const secretary = [
   ["painel", "Visão geral"],
   ["eventos", "Eventos"],
   ["escolas", "Escolas"],
-  ["responsaveis", "Responsáveis"],
+  ["responsaveis", "Gestores"],
   ["atletas", "Atletas"],
   ["comissao-tecnica", "Comissão técnica"],
   ["inscricoes", "Inscrições"],
@@ -67,7 +67,7 @@ routeDefinitions.push({
 for (const [slug, page] of [
   ["atletas", "Atletas"],
   ["comissao-tecnica", "Comissão técnica"],
-  ["responsaveis", "Responsáveis"],
+  ["responsaveis", "Gestores"],
 ]) {
   routeDefinitions.push({
     path: "/secretaria/:tenantId/" + slug + "/novo",

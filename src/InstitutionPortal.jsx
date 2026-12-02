@@ -252,7 +252,7 @@ export default function InstitutionPortal({
           [LayoutDashboard, "Visão geral"],
           [CalendarDays, "Eventos"],
           [School, "Escolas"],
-          [Users, "Responsáveis"],
+          [Users, "Gestores"],
           [Users, "Atletas"],
           [Users, "Comissão técnica"],
           [ClipboardList, "Inscrições e documentos"],
@@ -279,7 +279,7 @@ export default function InstitutionPortal({
   const recordLists = {
     Atletas: data.athletes,
     "Comissão técnica": data.staff,
-    Responsáveis: data.responsibles,
+    Gestores: data.responsibles,
   };
   if (
     !loading && !catalogLoading && !dataLoading && loadedPlan.current===planKey &&
@@ -570,7 +570,7 @@ export default function InstitutionPortal({
                   <h2>Nenhuma escola ativa disponível</h2>
                   <p>
                     A secretaria precisa cadastrar uma escola e aprovar o
-                    vínculo dos responsáveis.
+                    vínculo dos gestores.
                   </p>
                 </div>
               ) : (
@@ -618,7 +618,7 @@ export default function InstitutionPortal({
                                 Users,
                                 "Vínculos pendentes",
                                 data.summary?.pendingLinks || 0,
-                                "Responsáveis",
+                                "Gestores",
                               ],
                               [
                                 ClipboardList,
@@ -816,7 +816,7 @@ export default function InstitutionPortal({
                       onPersist={(entry, options) => savePerson("staff", entry, options)}
                     />
                   )}
-                  {page === "Responsáveis" && !schoolArea && (
+                  {page === "Gestores" && !schoolArea && (
                     <>
                       <Responsibles
                         remote={remote}
@@ -825,12 +825,12 @@ export default function InstitutionPortal({
                         routeAction={route.action}
                         routeRecordId={route.recordId}
                         onOpenRecord={(r) =>
-                          go("Responsáveis", {
+                          go("Gestores", {
                             action: r.id ? "edit" : "new",
                             recordId: r.id,
                           })
                         }
-                        onCloseRecord={() => go("Responsáveis")}
+                        onCloseRecord={() => go("Gestores")}
                         schools={schools}
                         onPersist={(entry, options) => savePerson("responsible", entry, options)}
                         onProvision={async (record) => {
