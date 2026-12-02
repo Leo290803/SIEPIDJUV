@@ -118,6 +118,31 @@ begin
  issued:=public.siep_issue_event_badges(other_event,jsonb_build_array(batch->0));
  if issued#>>'{0,snapshot,functions}' is distinct from 'Técnico' then raise exception 'Crachá independente perdeu a função';end if;
  execute 'reset role';
+ perform set_config('request.jwt.claim.sub',school_user::text,true);
+ execute 'set local role authenticated';
+ denied:=false;
+ begin
+  perform public.siep_withdraw_staff_event(tenant,other_event,other_school,professional);
+ exception when insufficient_privilege then denied:=true;
+ end;
+ if not denied then raise exception 'Escola retirou profissional de outra escola';end if;
+ perform public.siep_withdraw_staff_event(tenant,other_event,school,professional);
+ perform public.siep_withdraw_staff_event(tenant,other_event,school,professional);
+ if public.siep_staff_event_status(tenant,other_event,school,array[professional])<>'{}'::jsonb then
+  raise exception 'Profissional retirado ainda consta como inscrito';end if;
+ if public.siep_staff_conference_page(tenant,school,jsonb_build_object('eventId',other_event,'directOnly',true))->>'total' is distinct from '0' then
+  raise exception 'Profissional retirado ainda consta na lista do evento';end if;
+ execute 'reset role';
+ if not exists(select 1 from public.event_badges where id=(issued#>>'{0,id}')::uuid and not is_current) then
+  raise exception 'Crachá anterior não foi preservado como histórico';end if;
+ perform set_config('request.jwt.claim.sub',admin_user::text,true);
+ execute 'set local role authenticated';
+ if public.siep_badge_page(other_event,school,'staff')->>'total' is distinct from '0' then
+  raise exception 'Profissional retirado continua elegível para emitir crachá';end if;
+ result:=public.siep_submit_staff_event(tenant,other_event,school,professional);
+ if result->>'status' is distinct from 'pending' then
+  raise exception 'Nova inscrição reutilizou aprovação anterior';end if;
+ execute 'reset role';
  raise exception 'rollback_school_badge_roundtrip' using errcode='ZX001';
  exception when sqlstate 'ZX001' then null;
  end;

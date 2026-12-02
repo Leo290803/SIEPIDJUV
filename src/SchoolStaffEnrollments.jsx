@@ -5,6 +5,7 @@ import { readableError } from "./data/client.js";
 import { staffReviewLabels } from "./StaffConference.jsx";
 
 function StaffList({ api, tenant, school, event }) {
+  const [withdrawing, setWithdrawing] = useState(null);
   const [selected, setSelected] = useState(null);
   const reviewHeading = useRef(null);
   const [selecting, setSelecting] = useState(false);
@@ -60,8 +61,8 @@ function StaffList({ api, tenant, school, event }) {
   }, [api, tenant, school.id, event.id, selecting, query, offset, revision]);
 
   useEffect(() => {
-    if (selected) reviewHeading.current?.focus();
-  }, [selected]);
+    if (selected || withdrawing) reviewHeading.current?.focus();
+  }, [selected, withdrawing]);
 
   function choose(row) {
     setError("");
@@ -93,6 +94,23 @@ function StaffList({ api, tenant, school, event }) {
     }
   }
 
+  async function withdraw() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await api.withdrawStaffEvent(tenant, event.id, school.id, withdrawing.id);
+      setMessage(`${withdrawing.name} foi retirado do evento.`);
+      setWithdrawing(null);
+      changeList(false);
+      setRevision(value => value + 1);
+    } catch (failure) {
+      setError(readableError(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <>
     <p>{event.name} · {school.name}</p>
     {message && <p role="status" className="school-success">{message}</p>}
@@ -101,7 +119,15 @@ function StaffList({ api, tenant, school, event }) {
       <li aria-current={!selected ? "step" : undefined} className={selected ? "completed" : undefined}><span aria-hidden="true">1</span>Escolher profissional</li>
       <li aria-current={selected ? "step" : undefined}><span aria-hidden="true">2</span>Revisar e enviar</li>
     </ol>}
-    {selected ? <>
+    {withdrawing ? <>
+      <h3 ref={reviewHeading} tabIndex={-1}>Retirar profissional do evento?</h3>
+      <p><strong>{withdrawing.name}</strong></p>
+      <p>O cadastro do profissional será mantido. Se for inscrito novamente, passará por uma nova conferência.</p>
+      <div className="school-form-footer">
+        <button type="button" className="secondary" disabled={busy} onClick={() => { setWithdrawing(null); setError(""); }}>Cancelar</button>
+        <button type="button" className="primary" disabled={busy} onClick={withdraw}>{busy ? "Retirando…" : "Confirmar retirada"}</button>
+      </div>
+    </> : selected ? <>
       <h3 ref={reviewHeading} tabIndex={-1}>Revisar inscrição</h3>
       <p>Confira os dados. A inscrição vale para o evento inteiro. A Secretaria vai conferir o cadastro após o envio.</p>
       <dl className="review-data registration-review-summary">
@@ -140,7 +166,14 @@ function StaffList({ api, tenant, school, event }) {
               <button type="button" className="secondary" disabled={busy}
                 aria-label={`${row.status ? "Revisar reenvio de" : "Selecionar"} ${row.name}`} onClick={() => choose(row)}>
                 {row.status ? "Revisar reenvio" : "Selecionar"}
-              </button>}</td>
+              </button>}
+              {!selecting && event.status !== "Arquivado" && <button type="button" className="secondary" disabled={busy}
+                aria-label={`Retirar ${row.name} do evento`} onClick={() => {
+                  setError("");
+                  setMessage("");
+                  setWithdrawing(row);
+                }}>Retirar do evento</button>}
+            </td>
           </tr>)}
           {!result.rows.length && <tr><td colSpan={4} className="table-empty">
             {selecting ? "Nenhum profissional encontrado. Cadastre na aba Comissão técnica." : "Nenhum profissional inscrito neste evento."}

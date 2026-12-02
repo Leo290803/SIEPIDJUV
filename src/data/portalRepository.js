@@ -241,6 +241,9 @@ export function portalRepository(client) {
       ]);
       return {versions,decisions};
     },
+    withdrawStaffEvent: async (tenant,event,school,person) => checked(await client.rpc("siep_withdraw_staff_event",{
+      p_institution_id:tenant,p_event_id:event,p_school_id:school,p_person_id:person,
+    })),
     submitStaffEvent: (tenant,event,school,person) => queryPage("siep_submit_staff_event",{p_institution_id:tenant,p_event_id:event,p_school_id:school,p_person_id:person}),
     staffEventStatus: (tenant,event,school,people,signal) => queryPage("siep_staff_event_status",{p_institution_id:tenant,p_event_id:event,p_school_id:school,p_people:people},signal),
     staffPage: (tenant,school,filters,offset,signal,limit=10) => queryPage("siep_staff_conference_page",{p_institution_id:tenant,p_school_id:school||null,p_filters:filters,p_offset:offset,p_limit:limit},signal),

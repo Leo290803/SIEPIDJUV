@@ -221,6 +221,13 @@ try {
         const model={id:old?.id||randomUUID(),version_id:randomUUID(),version:(old?.version||0)+1,role:body.p_role,layout:structuredClone(body.p_layout),background:attachment(body.p_background_id),reverse_background:attachment(body.p_reverse_background_id)};
         badgeTemplates.set(key,model);return response(route,model);
       }
+      if(table==='siep_withdraw_staff_event'){
+        const key=[body.p_event_id,body.p_school_id,body.p_person_id].join(':');
+        const entry=staffEventEntries.get(key);
+        assert.ok(entry && !entry.withdrawn_at);
+        entry.withdrawn_at=new Date().toISOString();
+        return response(route,null);
+      }
       if(table==='siep_submit_staff_event'){
         const {p_event_id:event_id,p_school_id:school_id,p_person_id:person_id}=body;
         const key=[event_id,school_id,person_id].join(':');
@@ -234,7 +241,7 @@ try {
         const statuses={};
         for(const person of body.p_people){
           const key=[body.p_event_id,body.p_school_id,person].join(':');
-          if(staffEventEntries.has(key))statuses[person]=staffReviews.get(key)?.status||'pending';
+          if(staffEventEntries.has(key)&&!staffEventEntries.get(key).withdrawn_at)statuses[person]=staffReviews.get(key)?.status||'pending';
         }
         return response(route,statuses);
       }
@@ -244,7 +251,7 @@ try {
         const candidates=new Map();
         for(const a of [...staffEventEntries.values(),...tables.registration_staff]){
           const key=[a.event_id,a.school_id,a.person_id].join(':');
-          if(candidates.has(key))continue;
+          if(candidates.has(key)||staffEventEntries.get(key)?.withdrawn_at)continue;
           const p=tables.people.find(p=>p.id===a.person_id),link=tables.school_people.find(l=>l.person_id===a.person_id&&l.school_id===a.school_id&&l.role==='staff');
           if(!p||!link)continue;
           const assignments=tables.registration_staff.filter(x=>x.person_id===a.person_id&&x.school_id===a.school_id&&x.event_id===a.event_id);
@@ -1571,6 +1578,22 @@ try {
   await mixedPrint.pdf({path:'/tmp/siep-roundtrip-athlete-staff-badges.pdf',preferCSSPageSize:true,printBackground:true});
   await mixedPrint.screenshot({path:'/tmp/siep-roundtrip-athlete-staff-badges.png',fullPage:true});
   await mixedPrint.close();
+  const badgesUrl=page.url();
+  isAdmin=false;
+  await page.goto(origin+schoolConferencePath);
+  await page.getByRole('button',{name:'Comissão técnica do evento',exact:true}).click();
+  const withdrawDialog=page.getByRole('dialog',{name:'Comissão técnica do evento',exact:true});
+  const withdrawStaff=withdrawDialog.getByRole('button',{name:'Retirar Técnico do crachá de teste do evento',exact:true});
+  await withdrawStaff.click();
+  await withdrawDialog.getByRole('button',{name:'Cancelar',exact:true}).click();
+  assert.equal([...staffEventEntries.values()].some(entry=>entry.withdrawn_at),false);
+  await withdrawStaff.click();
+  await withdrawDialog.getByRole('button',{name:'Confirmar retirada',exact:true}).click();
+  await withdrawDialog.getByText('Nenhum profissional inscrito neste evento.',{exact:true}).waitFor();
+  assert.ok(tables.people.some(person=>person.id===printStaff.id));
+  isAdmin=true;
+  await page.goto(badgesUrl);
+
   assert.equal(tables.event_badges.length,3);
   assert.equal(defaultBadgeTemplates.get('athlete').version,1);
   assert.equal(tables.event_badges.find(b=>b.person_id===printStaff.id).snapshot.badge_template.version_id,defaultBadgeTemplates.get('staff').version_id);
