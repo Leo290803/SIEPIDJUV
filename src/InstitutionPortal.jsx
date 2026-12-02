@@ -212,18 +212,8 @@ export default function InstitutionPortal({
     setBusy(true);
     setError("");
     try {
-      const result = await api.savePerson(tenant, role, entry, options);
-      let eventStatus;
-      if (role === "staff" && options?.enrollInEvent && schoolArea && activeEvent) {
-        try {
-          eventStatus = (await api.submitStaffEvent(tenant,activeEvent.id,entry.schoolId,result.person_id)).status;
-        } catch (error) {
-          return {eventError:"Cadastro salvo. O envio para conferência ficou pendente. "+readableError(error)};
-        } finally {
-          await refresh();
-        }
-      } else await refresh();
-      return {eventStatus};
+      await api.savePerson(tenant, role, entry, options);
+      await refresh();
     } catch (error) {
       await refresh().catch(() => {});
       throw Error(readableError(error));

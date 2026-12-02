@@ -189,13 +189,12 @@ export default function TechnicalStaff({
     const result = await persist(
       editing.id ? records.map((r) => (r.id === editing.id ? entry : r)) : [...records, entry],
       entry,
-      {photo:photoChange,enrollInEvent:!!eventId&&!entry.archived},
+      {photo:photoChange},
     );
     if(result){
       closeRecord();
       setStatusRefresh(value=>value+1);
-      setMessage(result.eventError || (result.eventStatus ? eventStatusLabel[result.eventStatus]
-        : connected ? "Profissional salvo no banco." : "Profissional salvo neste navegador."));
+      setMessage(connected ? "Profissional salvo no banco." : "Profissional salvo neste navegador.");
     }
     setBusy(false);
   }
@@ -298,7 +297,7 @@ export default function TechnicalStaff({
                     </span>
                   </td>
                   {eventId&&<td>
-                    {eventStatusLabel[eventStatuses[r.personId]] || (r.archived ? "—" : "Salvar cadastro para inscrever")}
+                    {eventStatusLabel[eventStatuses[r.personId]] || (r.archived ? "—" : "Não inscrito neste evento")}
                   </td>}
                   <td>
                     <div className="staff-actions">
@@ -346,7 +345,7 @@ export default function TechnicalStaff({
             <h2 id="staff-title">
               {editing.id ? "Editar profissional" : "Cadastrar profissional"}
             </h2>
-            {eventId&&!editing.archived&&<p>Ao salvar, o SIEP inscreve o profissional em {event.name} e encaminha o cadastro para conferência.</p>}
+            {eventId&&!editing.archived&&<p>Para inscrever este profissional, acesse Minhas inscrições e abra Comissão técnica do evento.</p>}
             <p>Campos com * são obrigatórios.</p>
             <form onSubmit={save}>
               {connected && <PersonPhoto photo={editing.photo} value={photoChange} onChange={setPhotoChange} disabled={busy} />}
