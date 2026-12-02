@@ -442,7 +442,5 @@
 .registration-review-summary { border: 1px solid #dce3ed; padding: 14px; border-radius: 6px; }
 .registration-step-fields > label { margin-top: 16px; }
 
-.school-roster-row > td { background: #f7f9fc; }
-.school-roster { padding: 6px 0; }
 .school-roster ul { margin: 8px 0 12px; padding-left: 20px; }
 .school-roster li + li { margin-top: 4px; }

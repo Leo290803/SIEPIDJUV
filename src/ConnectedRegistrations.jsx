@@ -506,7 +506,8 @@ export default function ConnectedRegistrations({
     [successMessage,setSuccessMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const [expandedRoster,setExpandedRoster] = useState(null);
+  const [rosterId,setRosterId] = useState(null);
+  const rosterDialog = useRef(null);
   const pdfRequest = useRef(null);
   const [pdfModality,setPdfModality] = useState("");
   const [modalityId,setModalityId] = useState(""),[categoryId,setCategoryId] = useState("");
@@ -606,6 +607,25 @@ export default function ConnectedRegistrations({
   const visibleTotal = showGroups ? groupTotal : remote?.total ?? rows.length;
   const ev = (r) => events.find((e) => e.id === r.event_id),
     sc = (r) => schools.find((s) => s.id === r.school_id);
+  const rosterRegistration = schoolList && !scopeLoading && !routeAction ? rows.find(row=>row.id===rosterId) : undefined;
+  const rosterRegistrationId = rosterRegistration?.id;
+  useEffect(()=>{
+    if (rosterRegistrationId) rosterDialog.current.showModal();
+  },[rosterRegistrationId]);
+  const rosterEvent = rosterRegistration && ev(rosterRegistration);
+  const rosterCategory = rosterEvent?.categories.find(category=>category.id===rosterRegistration.category_id);
+  const rosterProof = rosterCategory?.proofs.find(proof=>proof.id===rosterRegistration.proof_id);
+  const rosterDeadline = rosterRegistration?.correction_deadline || rosterEvent?.correctionDeadline;
+  const canEditRoster = rosterRegistration?.status === "draft" ||
+    (rosterRegistration?.status === "correction_requested" && (!rosterDeadline || Date.parse(rosterDeadline) >= Date.now()));
+  const rosterAthletes = rosterRegistration && data.allocations
+    .filter(allocation=>allocation.registration_id===rosterRegistrationId && allocation.active!==false)
+    .sort((a,b)=>a.slot_number-b.slot_number);
+  function closeRoster() {
+    rosterDialog.current?.close();
+    setRosterId(null);
+  }
+
   async function openReview(r) {
     if (onRoute) { onRoute({id:r.id,history:true}); return; }
     setBusy(true); setError("");
@@ -808,14 +828,8 @@ export default function ConnectedRegistrations({
                   ),
                   proof = category?.proofs.find((p) => p.id === r.proof_id);
                 const roster = data.allocations.filter(a=>a.registration_id===r.id && a.active!==false);
-                const expanded = schoolList && expandedRoster === r.id;
-                const deadline = r.correction_deadline || ev(r)?.correctionDeadline;
-                const canEditRoster = r.status === "draft" ||
-                  (r.status === "correction_requested" && (!deadline || Date.parse(deadline) >= Date.now()));
-                const editRoster = () => onRoute ? onRoute({id:r.id}) : setEditing(r);
                 return (
-                  <React.Fragment key={r.id}>
-                  <tr>
+                  <tr key={r.id}>
                     {!schoolList&&<td>
                       <strong>{ev(r)?.name || "Evento"}</strong>
                       <div>{sc(r)?.name}</div>
@@ -843,11 +857,8 @@ export default function ConnectedRegistrations({
                     </td>
                     <td>
                       <div className="staff-actions">
-                        {schoolList && <button type="button" className="secondary" aria-expanded={expanded}
-                          aria-controls={expanded ? `roster-${r.id}` : undefined}
-                          onClick={()=>setExpandedRoster(expanded ? null : r.id)}>
-                          {expanded ? "Ocultar atletas" : "Ver atletas"}
-                        </button>}
+                        {schoolList && <button type="button" className="secondary" aria-haspopup="dialog"
+                          onClick={()=>setRosterId(r.id)}>Ver atletas</button>}
                         {!schoolList && !manager && ["draft", "correction_requested"].includes(
                           r.status,
                         ) && (
@@ -882,26 +893,6 @@ export default function ConnectedRegistrations({
                       </div>
                     </td>
                   </tr>
-                  {expanded && <tr className="school-roster-row"><td colSpan={4}>
-                    <div id={`roster-${r.id}`} className="school-roster">
-                      <strong>{proof ? `Atletas · ${proof.name}` : "Atletas da inscrição"}</strong>
-                      {roster.length ? <ul>{[...roster].sort((a,b)=>a.slot_number-b.slot_number).map(allocation=>
-                        <li key={allocation.id || allocation.participation_id}>{
-                          data.athletes.find(person=>person.personId===allocation.person_id && person.schoolId===r.school_id)?.name ||
-                          "Nome indisponível"
-                        }</li>)}</ul> : <p>Nenhum atleta nesta inscrição.</p>}
-                      {r.status === "approved" && <p className="form-note">Para alterar os atletas de uma inscrição aprovada, fale com a Secretaria.</p>}
-                      <div className="staff-actions">
-                        {canEditRoster && <button type="button" className="primary" onClick={editRoster}>Alterar atletas</button>}
-                        <button type="button" className="secondary" onClick={()=>openReview(r)} disabled={busy}>
-                          {r.status === "correction_requested" ? "Ver orientações e documentos" : "Documentos e histórico"}
-                        </button>
-                        {actions(r).map(([label,value])=><button type="button" key={value} className="secondary"
-                          onClick={()=>setDecision({r,status:value,label})}>{label}</button>)}
-                      </div>
-                    </div>
-                  </td></tr>}
-                  </React.Fragment>
                 );
               })}
               {!rows.length && (
@@ -916,6 +907,30 @@ export default function ConnectedRegistrations({
         </div>}
       </div>
       {remote && !showGroups && !scopeLoading && <ServerPagination {...remote} />}
+      {rosterRegistration && <dialog ref={rosterDialog} className="modal delete-record-dialog school-roster"
+        aria-labelledby="school-roster-title" onClose={()=>setRosterId(null)}>
+        <button type="button" className="close" aria-label="Fechar lista de atletas" onClick={closeRoster}><X/></button>
+        <h2 id="school-roster-title">Atletas da inscrição</h2>
+        <p>{[rosterCategory?.modality,rosterCategory?.name,rosterProof?.name].filter(Boolean).join(" · ")}</p>
+        {rosterAthletes.length ? <ul>{rosterAthletes.map(allocation=>
+          <li key={allocation.id || allocation.participation_id}>{
+            data.athletes.find(person=>person.personId===allocation.person_id && person.schoolId===rosterRegistration.school_id)?.name ||
+            "Nome indisponível"
+          }</li>)}</ul> : <p>Nenhum atleta nesta inscrição.</p>}
+        {rosterRegistration.status === "approved" && <p className="form-note">Para alterar os atletas de uma inscrição aprovada, fale com a Secretaria.</p>}
+        <div className="staff-actions">
+          {canEditRoster && <button type="button" className="primary" onClick={()=>{
+            closeRoster();
+            if (onRoute) onRoute({id:rosterRegistration.id});
+            else setEditing(rosterRegistration);
+          }}>Alterar atletas</button>}
+          <button type="button" className="secondary" disabled={busy} onClick={()=>{closeRoster();openReview(rosterRegistration);}}>
+            {rosterRegistration.status === "correction_requested" ? "Ver orientações e documentos" : "Documentos e histórico"}
+          </button>
+          {actions(rosterRegistration).map(([label,value])=><button type="button" key={value} className="secondary"
+            onClick={()=>{closeRoster();setDecision({r:rosterRegistration,status:value,label});}}>{label}</button>)}
+        </div>
+      </dialog>}
       {(starting || editing) && (
         <RegistrationEditor
           key={editing?.id || "new"}

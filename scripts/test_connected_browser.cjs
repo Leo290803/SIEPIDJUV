@@ -1056,7 +1056,11 @@ try {
   await page.getByRole('button',{name:'Ver inscrições de Futsal',exact:true}).click();
   await page.getByText('Ainda não enviado à Secretaria',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Ver atletas',exact:true}).click();
-  const schoolRoster=page.locator('.school-roster');
+  const schoolRoster=page.getByRole('dialog',{name:'Atletas da inscrição',exact:true});
+  await schoolRoster.waitFor();
+  await page.keyboard.press('Escape');
+  await schoolRoster.waitFor({state:'detached'});
+  await page.getByRole('button',{name:'Ver atletas',exact:true}).click();
   await schoolRoster.getByText('Atleta conectado',{exact:true}).waitFor();
   assert.equal(await schoolRoster.locator('iframe').count(),0);
   await schoolRoster.getByRole('button',{name:'Alterar atletas',exact:true}).click();
