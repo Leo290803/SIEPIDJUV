@@ -25,6 +25,21 @@ begin
  exception when check_violation then
   if sqlerrm not like '%histórico de inscrição no evento Evento correto%' then raise;end if;
  end;
+ declare
+  athlete_link uuid;
+  listing jsonb;
+ begin
+  select id into strict athlete_link from public.school_people
+   where institution_id=tenant and school_id=school and person_id=athlete and role='athlete';
+  listing:=public.siep_athlete_registrations(tenant,athlete_link);
+  if listing->>'total' is distinct from '1' or listing#>>'{rows,0,event_name}' is distinct from 'Evento correto'
+     or listing#>>'{rows,0,modality}' is distinct from 'Atletismo' then
+   raise exception 'Inscrições do atleta não incluíram a edição correta';
+  end if;
+  if public.siep_athlete_registrations(tenant,athlete_link,true)->>'total' is distinct from '0' then
+   raise exception 'Inscrição enviada apareceu no histórico';
+  end if;
+ end;
  denied:=false;begin perform public.siep_transition_registration(registration,v,'approved','Tentar aprovar');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'Escola se autoaprovou';end if;
  execute 'reset role';perform set_config('request.jwt.claim.sub',admin_user::text,true);execute 'set local role authenticated';
  result:=public.siep_badge_page(ev);if result->>'total'<>'0' then raise exception 'Inscrição não aprovada liberou crachás';end if;

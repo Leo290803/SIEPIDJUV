@@ -52,6 +52,11 @@ begin
 
    execute 'set local role authenticated';
    begin
+    perform public.siep_athlete_registrations(a,other_link);
+    raise exception 'Responsável consultou inscrições de outra escola';
+   exception when insufficient_privilege then null;
+   end;
+   begin
     perform public.siep_delete_unused_record(a,'athlete',other_link);
     raise exception 'Responsável excluiu vínculo de outra escola';
    exception when insufficient_privilege then null;

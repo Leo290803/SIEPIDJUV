@@ -355,6 +355,13 @@ try {
       if (table === "siep_remove_person_photo") {
         const photo=tables.person_photos.find(p=>p.person_id===body.p_person_id&&p.is_current);assert.equal(body.p_expected_photo_id,photo?.id||null);if(photo){photo.is_current=false;photo.status="superseded";}return response(route,null);
       }
+      if (table === "siep_athlete_registrations") {
+        queryCalls.push({table,body});
+        assert.ok(tables.school_people.some(link => link.id === body.p_link_id && link.role === "athlete"));
+        return response(route,{total:1,rows:[{id:"history-fixture",event_name:"Outra edição fictícia",
+          edition:"2025",modality:"Atletismo",category:"12 a 14 anos",active:true,
+          status:body.p_history ? "cancelled" : "approved"}]});
+      }
       if (table === "siep_delete_unused_record") {
         assert.equal(body.p_kind, "athlete");
         assert.ok(tables.school_people.some(link => link.id === body.p_record_id));
@@ -874,6 +881,15 @@ try {
     .waitFor();
   assert.equal(tables.people.length, 1);
   assert.equal(tables.person_photos.filter(p=>p.is_current).length,1);
+  assert.equal(queryCalls.filter(call=>call.table==="siep_athlete_registrations").length,0);
+  await page.getByRole("button",{name:"Ver inscrições de Atleta conectado",exact:true}).click();
+  const athleteHistory=page.getByRole("dialog",{name:"Inscrições do atleta",exact:true});
+  await athleteHistory.getByText("Outra edição fictícia",{exact:true}).waitFor();
+  await athleteHistory.getByText("Aprovada",{exact:true}).waitFor();
+  assert.equal(queryCalls.filter(call=>call.table==="siep_athlete_registrations"&&call.body.p_history).length,0);
+  await athleteHistory.getByText("Ver histórico",{exact:true}).click();
+  await athleteHistory.getByText("Cancelada",{exact:true}).waitFor();
+  await athleteHistory.getByRole("button",{name:"Fechar inscrições",exact:true}).click();
   const deleteAthlete=page.getByRole("button",{name:"Excluir Atleta conectado",exact:true});
   const deleteDialog=page.getByRole("dialog",{name:"Excluir cadastro",exact:true});
   await deleteAthlete.click();

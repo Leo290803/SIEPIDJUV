@@ -794,6 +794,7 @@ export default function InstitutionPortal({
                       }
                       onCloseRecord={() => go("Atletas")}
                       schools={schools}
+                      loadRegistrations={(id, history, offset, signal) => api.athleteRegistrations(tenant, id, history, offset, signal)}
                       onDelete={record => deleteUnusedRecord("athlete", record)}
                       onPersist={(entry, options) =>
                         savePerson("athlete", entry, options)
