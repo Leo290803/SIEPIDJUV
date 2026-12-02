@@ -41,7 +41,6 @@ import EventTable from "./EventTable.jsx";
 import EventWorkspace from "./EventWorkspace.jsx";
 import DuplicateEventDialog from "./DuplicateEventDialog.jsx";
 import ConnectedRegistrations from "./ConnectedRegistrations.jsx";
-import logo from "../Gemini_Generated_Image_wvkarowvkarowvka-removebg-preview.png";
 const empty = {
   athletes: [],
   staff: [],
@@ -316,15 +315,6 @@ export default function InstitutionPortal({
           onClick={() => setMobileMenu(false)}
         >
           <X size={20} />
-        </button>
-        <button
-          className="brand official-brand"
-          onClick={() => go("Visão geral", { primary: true })}
-        >
-          <img
-            src={logo}
-            alt="SIEP — Sistema de Inscrições em Eventos e Projetos"
-          />
         </button>
         <div className="workspace">
           <School size={20} />
