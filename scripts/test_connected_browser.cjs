@@ -1022,16 +1022,26 @@ try {
   assert.equal(await newRegistrationDialog.getByLabel("Categoria *",{exact:true}).count(),0);
   await newRegistrationDialog.getByLabel("Modalidade *",{exact:true}).selectOption(tables.event_categories[0].modality_id);
   await newRegistrationDialog.getByLabel("Categoria *",{exact:true}).selectOption(tables.event_categories[0].id);
+  await newRegistrationDialog.getByRole('button',{name:'Escolher atletas',exact:true}).click();
+  assert.equal(await newRegistrationDialog.getByRole('button',{name:'Revisar inscrição',exact:true}).isDisabled(),true);
   await page
     .getByLabel("Atleta 1", { exact: true })
     .selectOption(tables.event_participations[0].id);
+  await newRegistrationDialog.getByRole('button',{name:'Revisar inscrição',exact:true}).click();
+  await newRegistrationDialog.getByRole('listitem').filter({hasText:'Atleta conectado'}).waitFor();
+  await newRegistrationDialog.getByRole('button',{name:'Voltar',exact:true}).click();
+  assert.equal(await newRegistrationDialog.getByLabel('Atleta 1',{exact:true}).inputValue(),tables.event_participations[0].id);
+  await newRegistrationDialog.getByRole('button',{name:'Revisar inscrição',exact:true}).click();
   completionIssues=['category_roster'];
   await page.getByRole('button',{name:'Concluir inscrição',exact:true}).click();
   const schoolRegistrationForm=page.getByRole('dialog',{name:'Inscrição no evento',exact:true});
   await schoolRegistrationForm.getByText('Confira o mínimo e o máximo de atletas da categoria.',{exact:true}).waitFor();
   assert.equal(await schoolRegistrationForm.getByRole('alert').evaluate(el=>el===document.activeElement),true);
   assert.equal(tables.registrations.length,1);assert.equal(tables.registrations[0].status,'draft');
+  await schoolRegistrationForm.getByRole('button',{name:'Voltar',exact:true}).click();
+  await schoolRegistrationForm.getByRole('button',{name:'Voltar',exact:true}).click();
   assert.equal(await schoolRegistrationForm.getByRole('combobox').first().isDisabled(),true);
+  await schoolRegistrationForm.getByRole('button',{name:'Escolher atletas',exact:true}).click();
   assert.equal(await schoolRegistrationForm.getByLabel('Atleta 1',{exact:true}).inputValue(),tables.event_participations[0].id);
   completionIssues=[];
   await page.getByRole('button',{name:'Salvar rascunho',exact:true}).click();
@@ -1047,6 +1057,7 @@ try {
   await schoolRegistrationForm.getByLabel('Atleta 1',{exact:true}).waitFor();
   assert.equal(tables.registrations.length,1);
 
+  await schoolRegistrationForm.getByRole("button",{name:"Revisar inscrição",exact:true}).click();
   loseCompletionResponse=true;
   await schoolRegistrationForm.getByRole('button',{name:'Concluir inscrição',exact:true}).click();
   await schoolRegistrationForm.getByRole('alert').waitFor();

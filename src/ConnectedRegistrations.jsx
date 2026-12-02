@@ -28,6 +28,14 @@ export function RegistrationEditor({
   const completionRequest=useRef(null),schoolIssues=useRef(null);
   const currentId=savedRegistration?.id;
   const [opening,setOpening]=useState(null);
+  const [step,setStep]=useState(registration ? 1 : 0);
+  const [previewClean,setPreviewClean]=useState(false);
+  const stepHeading=useRef(null);
+  function moveToStep(next) {
+    setPreviewClean(false);
+    setStep(next);
+    requestAnimationFrame(()=>stepHeading.current?.focus());
+  }
   const newSchoolEntry = schoolWorkflow && !registration;
   const fixedModality = newSchoolEntry && initialModality?.enabled !== false ? initialModality : undefined;
   const fixedCategory = fixedModality && initialCategory?.modalityId === fixedModality.id && initialCategory.enabled !== false
@@ -114,7 +122,14 @@ export function RegistrationEditor({
     return ()=>controller.abort();
   }, [api,event.id,school.id,categoryId,proofId,currentId,newSchoolEntry,category?.proofs?.length]);
   const checkingOpening = newSchoolEntry && !currentId && !opening;
-  const cannotSave = !categoryId || loading || checkingOpening || opening?.blocked;
+  const cannotSave = !categoryId || (category?.proofs?.length > 0 && !proofId) || loading || checkingOpening || opening?.blocked;
+  const selectedAthletes = Object.values(slots).filter(Boolean);
+  const stepNames = ["Modalidade e categoria", "Atletas", "Revisão"];
+  const stepHelp = [
+    "Escolha a modalidade, a categoria e a prova, quando houver.",
+    "Selecione quem vai participar. Se um nome não aparecer, confira o cadastro do atleta neste evento.",
+    "Confira os dados abaixo. Ao concluir, o sistema verifica as pendências e envia a inscrição à Secretaria.",
+  ];
   const input = () => ({
     p_event_id: event.id,
     p_school_id: school.id,
@@ -135,7 +150,9 @@ export function RegistrationEditor({
   async function submit(e) {
     e.preventDefault();
     if (busy || cannotSave) return;
-    setBusy(true);setError("");if(schoolWorkflow)setIssues([]);
+    const action = e.nativeEvent.submitter?.value;
+    if (schoolWorkflow && action !== "draft" && (step !== 2 || action !== "complete")) return;
+    setBusy(true);setError("");setPreviewClean(false);if(schoolWorkflow)setIssues([]);
     const complete=schoolWorkflow && e.nativeEvent.submitter?.value!=='draft';
     const payload=input(),signature=JSON.stringify(payload);
     if(complete && completionRequest.current?.signature!==signature)completionRequest.current={signature,id:crypto.randomUUID()};
@@ -172,10 +189,18 @@ export function RegistrationEditor({
           {school.name} ·{" "}
           {currentId ? "Continuar inscrição" : "Novo rascunho"}
         </p>
-        {schoolWorkflow && <p className="form-note">O envio só estará confirmado quando aparecer a mensagem de sucesso. Use a ação de conclusão para validar, salvar e enviar.</p>}
+        {schoolWorkflow && <>
+          <ol className="registration-steps" aria-label="Etapas da inscrição">
+            {stepNames.map((name,index)=><li key={name} aria-current={index===step ? "step" : undefined}
+              className={index<step ? "completed" : undefined}><span aria-hidden="true">{index+1}</span>{name}</li>)}
+          </ol>
+          <h3 ref={stepHeading} tabIndex={-1}>{stepNames[step]}</h3>
+          <p className="form-note">{stepHelp[step]}</p>
+        </>}
         {schoolWorkflow && (issues.length>0 || error) && <div className="participation-issues" role="alert" tabIndex={-1} ref={schoolIssues}><strong>{issues.length ? "A inscrição ainda não foi enviada" : "Não foi possível confirmar a conclusão"}</strong>{issues.length>0 && <ul>{issueMessages(issues,event).map(message=><li key={message}>{message}</li>)}</ul>}{error&&<p>{error}</p>}<p>{issues.length ? "Os dados preenchidos foram mantidos. Resolva as pendências antes de concluir." : "Os dados preenchidos continuam na tela. Tente novamente; a operação evita inscrições duplicadas."}</p></div>}
         <form onSubmit={submit}>
           <fieldset className="form-fields" disabled={busy}>
+            <div className="registration-step-fields" hidden={schoolWorkflow && step !== 0}>
             {newSchoolEntry && !fixedModality && <label>
               Modalidade *
               <select aria-label="Modalidade *" required value={selectedModalityId} disabled={!!currentId} onChange={e=>{
@@ -231,9 +256,14 @@ export function RegistrationEditor({
                 </button>)}
               </div>}
             </div>}
+            {schoolWorkflow && category && (fixedCategory || currentId) && <p>
+              <strong>{category.modality} · {category.name}</strong>{proof && ` · ${proof.name}`}
+            </p>}
+            </div>
+            <div className="registration-step-fields" hidden={schoolWorkflow && step !== 1}>
             {category && (!category.proofs.length || proofId) && !checkingOpening && !opening?.blocked && (
               <>
-                <h3>Atletas da escola</h3>
+                {!schoolWorkflow && <h3>Atletas da escola</h3>}
                 {loading && <p role="status">Consultando atletas elegíveis…</p>}
                 {!n && (
                   <p className="school-error">
@@ -317,7 +347,7 @@ export function RegistrationEditor({
                     completo no evento, nascimento, sexo, documentos e regras.
                   </p>
                 )}
-                {schoolWorkflow&&<p className="form-note">Inscreva os profissionais em Minhas inscrições → Comissão técnica do evento.</p>}
+
                 {(!schoolWorkflow||data.registrationStaff.some(item=>item.registration_id===registration?.id))&&<>
                 <h3>Comissão técnica</h3>
                 <p className="form-note">Marque os profissionais que vão acompanhar esta inscrição.</p>
@@ -369,6 +399,22 @@ export function RegistrationEditor({
                 </>}
               </>
             )}
+            </div>
+            {schoolWorkflow && step === 2 && <div className="registration-review-summary">
+              <dl className="review-data">
+                <div><dt>Evento</dt><dd>{event.name}</dd></div>
+                <div><dt>Modalidade e categoria</dt><dd>{category?.modality} · {category?.name}</dd></div>
+                {proof && <div><dt>Prova</dt><dd>{proof.name}</dd></div>}
+              </dl>
+              <strong>{selectedAthletes.length === 1 ? "1 atleta selecionado" : `${selectedAthletes.length} atletas selecionados`}</strong>
+              <ul>{selectedAthletes.map(id=><li key={id}>{
+                eligible.find(athlete=>athlete.participation_id===id)?.full_name ||
+                data.athletes.find(athlete=>athlete.eventProfiles?.[event.id]?.participationId===id)?.name ||
+                "Cadastro indisponível. Volte e confira a seleção."
+              }</li>)}</ul>
+              {previewClean && <p className="school-success" role="status">Nenhuma pendência encontrada. Você pode concluir a inscrição.</p>}
+              <p className="form-note">A comissão técnica é inscrita em Minhas inscrições → Comissão técnica do evento.</p>
+            </div>}
             {!schoolWorkflow && issues.length > 0 && (
               <div className="participation-issues">
                 <strong>{schoolWorkflow ? "Pendências para concluir a inscrição" : "Pendências da prévia"}</strong>
@@ -384,19 +430,26 @@ export function RegistrationEditor({
                 {error}
               </p>
             )}
-            <p className="form-note">
-              {schoolWorkflow ? "Salvar rascunho mantém a inscrição como não enviada. Concluir inscrição valida, salva e envia à Secretaria em uma única ação." : "Salvar rascunho preserva pendências para correção. Enviar para análise exige resolver todas as pendências."}
-            </p>
+            {!schoolWorkflow && <p className="form-note">Salvar rascunho preserva pendências para correção. Enviar para análise exige resolver todas as pendências.</p>}
+            {schoolWorkflow && !cannotSave && <p className="form-note">Use Salvar rascunho para continuar depois. O rascunho fica na escola até você concluir a inscrição.</p>}
             <div className="school-form-footer">
-              <button
+              {schoolWorkflow && step > 0 && <button type="button" className="secondary" onClick={()=>moveToStep(step-1)}>Voltar</button>}
+              {schoolWorkflow && step < 2 && <button type="button" className="primary"
+                disabled={cannotSave || (step === 1 && !selectedAthletes.length)} onClick={()=>moveToStep(step+1)}>
+                {step === 0 ? "Escolher atletas" : "Revisar inscrição"}
+              </button>}
+              {(!schoolWorkflow || step === 2) && <button
                 type="button"
                 className="secondary"
                 disabled={cannotSave}
                 onClick={async () => {
                   setBusy(true);
                   setError("");
+                  setPreviewClean(false);
                   try {
-                    setIssues((await api.preview(input())).issues);
+                    const result = await api.preview(input());
+                    setIssues(result.issues);
+                    setPreviewClean(schoolWorkflow && !result.issues.length);
                   } catch (error) {
                     setError(readableError(error));
                   } finally {
@@ -405,8 +458,8 @@ export function RegistrationEditor({
                 }}
               >
                 Verificar pendências
-              </button>
-              {schoolWorkflow && <button className="primary" type="submit" value="complete" disabled={cannotSave}>{registration?.status==='correction_requested' ? "Salvar correções e reenviar" : "Concluir inscrição"}</button>}
+              </button>}
+              {schoolWorkflow && step === 2 && <button className="primary" type="submit" value="complete" disabled={cannotSave}>{registration?.status==='correction_requested' ? "Salvar correções e reenviar" : "Concluir inscrição"}</button>}
               <button
                 className={schoolWorkflow ? "secondary" : "primary"}
                 type="submit"
