@@ -493,7 +493,7 @@ export default function ConnectedRegistrations({
   onRoute,
 }) {
   const [query, setQuery] = useState(remote?.filters.query || ""),
-    [status, setStatus] = useState(remote?.filters.status || "all"),
+    [status, setStatus] = useState(remote?.filters.status || (manager ? "submitted" : "all")),
     [eventFilter, setEventFilter] = useState(remote?.filters.eventId || ""),
     [schoolFilter, setSchoolFilter] = useState(remote?.filters.schoolId || ""),
     [editing, setEditing] = useState(null),
@@ -702,6 +702,43 @@ export default function ConnectedRegistrations({
     setCorrecting(null);
     return true;
   }
+  const registrationFilters = <>
+    {!schoolList && <label className="search">
+      <input
+        aria-label="Buscar inscrições"
+        placeholder="Evento ou escola"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+    </label>}
+    {manager && !school && <select aria-label="Escola das inscrições" value={schoolFilter} onChange={e=>setSchoolFilter(e.target.value)}><option value="">Todas as escolas</option>{schools.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+    {!event && (
+      <select
+        aria-label="Evento das inscrições"
+        value={eventFilter}
+        onChange={(e) => setEventFilter(e.target.value)}
+      >
+        <option value="">Todos os eventos</option>
+        {events.map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.name}
+          </option>
+        ))}
+      </select>
+    )}
+    <select
+      aria-label="Situação das inscrições"
+      value={status}
+      onChange={(e) => {setStatus(e.target.value);setPdfError("");}}
+    >
+      <option value="all">Todas as situações</option>
+      {Object.entries(registrationStatusLabel).filter(([key])=>!schoolList||key!=="cancelled").map(([key, label]) => (
+        <option key={key} value={key}>
+          {label}
+        </option>
+      ))}
+    </select>
+  </>;
   return (
     <section>
       {successMessage && <p className="info-box" role="status">{successMessage}</p>}
@@ -722,10 +759,6 @@ export default function ConnectedRegistrations({
           {error}
         </p>
       )}
-      {manager && <div className="registration-queue-toolbar">
-        <div><strong>Fila de conferência</strong><p>Filtre as inscrições enviadas e avance pela fila dentro da análise.</p></div>
-        <div className="staff-actions">{[["submitted","Aguardando análise"],["correction_requested","Em correção"],["all","Todas as inscrições"]].map(([value,label]) => <button key={value} className={status === value ? "primary" : "secondary"} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>)}</div>
-      </div>}
       {schoolList && schoolPending && <div className="registration-queue-toolbar" role="group" aria-label="Resumo das inscrições">
         <div className="staff-actions">
           {[["draft","A concluir"],["correction_requested","A corrigir"],["submitted","Aguardando análise"]].map(([key,label])=>(
@@ -740,41 +773,13 @@ export default function ConnectedRegistrations({
         <div className="table-toolbar">
           <span className="record-count">{visibleTotal} {visibleTotal === 1 ? "inscrição" : "inscrições"}</span>
           <div className="school-tools">
-            {!schoolList && <label className="search">
-              <input
-                aria-label="Buscar inscrições"
-                placeholder="Evento ou escola"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>}
-            {manager && !school && <select aria-label="Escola das inscrições" value={schoolFilter} onChange={e=>setSchoolFilter(e.target.value)}><option value="">Todas as escolas</option>{schools.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>}
-            {!event && (
-              <select
-                aria-label="Evento das inscrições"
-                value={eventFilter}
-                onChange={(e) => setEventFilter(e.target.value)}
-              >
-                <option value="">Todos os eventos</option>
-                {events.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <select
-              aria-label="Situação das inscrições"
-              value={status}
-              onChange={(e) => {setStatus(e.target.value);setPdfError("");}}
-            >
-              <option value="all">Todas as situações</option>
-              {Object.entries(registrationStatusLabel).filter(([key])=>!schoolList||key!=="cancelled").map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            {manager ? <>
+              <div className="staff-actions" role="group" aria-label="Fila de inscrições">
+                {[["submitted","Aguardando análise"],["correction_requested","Em correção"],["all","Todas as inscrições"]].map(([value,label]) =>
+                  <button key={value} type="button" className={status===value ? "primary" : "secondary"}
+                    aria-pressed={status===value} onClick={()=>setStatus(value)}>{label}</button>)}
+              </div>
+            </> : registrationFilters}
             {school && event && !manager && !routeAction && (<>
               <select aria-label="Modalidade do PDF" value={pdfModality} disabled={generatingPdf}
                 onChange={e=>{setPdfModality(e.target.value);setPdfError("");}}>
@@ -799,6 +804,10 @@ export default function ConnectedRegistrations({
             )}
           </div>
         </div>
+        {manager && <details className="registration-list-filters">
+          <summary>Filtros{query || schoolFilter || eventFilter || !["submitted","correction_requested","all"].includes(status) ? " · ativos" : ""}</summary>
+          <div className="school-tools">{registrationFilters}</div>
+        </details>}
         {pdfError && <p className="school-error" role="alert">{pdfError}</p>}
         {schoolList && modality && <div className="school-registration-drill">
           <button type="button" className="secondary" onClick={()=>{
@@ -898,7 +907,7 @@ export default function ConnectedRegistrations({
               {!rows.length && (
                 <tr>
                   <td className="table-empty" colSpan={schoolList ? 4 : 5}>
-                    Nenhuma inscrição encontrada.
+                    {manager && status === "submitted" ? "Nenhuma inscrição aguardando análise." : "Nenhuma inscrição encontrada."}
                   </td>
                 </tr>
               )}

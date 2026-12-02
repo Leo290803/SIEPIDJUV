@@ -1305,6 +1305,7 @@ try {
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
   await page.getByRole("dialog",{name:"Aprovar inscrição",exact:true}).waitFor({state:"detached"});
   await page.getByRole("button",{name:"Fechar histórico",exact:true}).click();
+  await page.getByRole('button',{name:'Todas as inscrições',exact:true}).click();
   await page.getByRole("cell", { name: "Aprovada", exact: true }).waitFor();
   assert.deepEqual(registrationTransitions,[
     {from:'draft',to:'submitted',actor:'escola'},
@@ -1336,6 +1337,12 @@ try {
   const queueAllocations=[{...tables.registration_athletes[0],id:randomUUID(),registration_id:queueFixtures[0].id},{...tables.registration_athletes[0],id:randomUUID(),registration_id:queueFixtures[0].id,person_id:queuePerson.id,participation_id:queuePart.id,slot_number:2}];
   tables.people.push(queuePerson);tables.school_people.push(queueLink);tables.event_participations.push(queuePart);tables.registration_athletes.push(...queueAllocations);
   await page.reload();
+  await page.getByText('Exibindo 1 a 2 de 2 registros',{exact:true}).waitFor();
+  assert.equal(await page.getByLabel('Buscar inscrições',{exact:true}).isVisible(),false);
+  await page.getByText('Filtros',{exact:true}).click();
+  await page.getByLabel('Buscar inscrições',{exact:true}).waitFor();
+  await page.getByText('Filtros',{exact:true}).click();
+  await page.getByRole('button',{name:'Todas as inscrições',exact:true}).click();
   await page.getByText('Exibindo 1 a 10 de 13 registros',{exact:true}).waitFor();
   assert.equal(await page.locator('.registration-compact-list tbody tr').count(),10);
   await page.screenshot({path:'/tmp/siep-registration-queue-desktop.png',fullPage:true});
