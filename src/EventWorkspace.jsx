@@ -11,6 +11,7 @@ const roles = [
   "Fisioterapeuta",
   "Médico",
   "Coordenador",
+  "Gestor escolar",
   "Outro",
 ];
 function Functions({ event, onSave }) {

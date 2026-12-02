@@ -21,6 +21,7 @@ const functions = [
   "Fisioterapeuta",
   "Médico",
   "Coordenador",
+  "Gestor escolar",
   "Outro",
 ];
 const normalize = (text) =>

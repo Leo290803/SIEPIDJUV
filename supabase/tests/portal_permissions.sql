@@ -16,6 +16,11 @@ begin
   if jsonb_array_length(r)<>1 or r->0->>'staff_role'<>'admin' or r->0->'schools'<>'[]'::jsonb then raise exception 'Administrador recebeu vínculo escolar automático ou escopo incorreto';end if;
   begin perform public.siep_set_staff_account(b,invited_email,'admin','approved');raise exception 'Administrador alterou outra instituição';exception when insufficient_privilege then null;end;
   perform public.siep_set_staff_account(a,upper(invited_email),'manager','approved');
+  perform public.siep_save_connected_person(a,sa,'responsible',
+   '{"full_name":"Responsável A","birth_date":"1990-01-01","cpf":"52998224725","gender":"Feminino","position":"Diretor"}',
+   (select id from public.school_people where institution_id=a and school_id=sa and person_id=pa and role='responsible'),
+   null, (select version from public.school_people where institution_id=a and school_id=sa and person_id=pa and role='responsible'));
+
   if jsonb_array_length(public.siep_staff_accounts(a))<>3 then raise exception 'Listagem administrativa incompleta';end if;
   begin perform public.siep_set_staff_account(a,admin_email,'admin','closed');raise exception 'Último administrador removido';exception when check_violation then null;end;
   execute 'reset role';
@@ -30,6 +35,11 @@ begin
   r:=public.siep_my_access();
   if r->0->>'staff_role' is not null or jsonb_array_length(r->0->'schools')<>1 or r->0->'schools'->0->>'id'<>sa::text then raise exception 'Metadado falsificado ou escola alheia concedeu acesso';end if;
   if exists(select 1 from public.schools where id=sa2 or id=sb) then raise exception 'Responsável leu outra escola';end if;
+  if not exists(select 1 from public.school_people where institution_id=a and school_id=sa and person_id=pa
+    and role='staff' and status='approved' and position='Gestor escolar' and user_id is null) then
+   raise exception 'Gestor não apareceu na comissão da própria escola';
+  end if;
+
   perform public.siep_save_connected_person(a,sa,'athlete','{"full_name":"Aluno autorizado","birth_date":"2012-01-01","cpf":"11144477735","gender":"Feminino"}');
   if not exists(select 1 from public.people where full_name='Aluno autorizado' and institution_id=a) then raise exception 'Responsável não conseguiu cadastrar na própria escola';end if;
   begin

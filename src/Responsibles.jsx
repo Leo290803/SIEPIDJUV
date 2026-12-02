@@ -503,7 +503,7 @@ export default function Responsibles({
                 </label>
               </div>
               <p className="form-note">
-                O cadastro inicia com vínculo pendente de aprovação.
+                O acesso inicia pendente de aprovação. O gestor também aparece na Comissão técnica da escola.
               </p>
               {error && (
                 <p className="school-error" role="alert">
