@@ -311,7 +311,7 @@
 }
 .athlete-directory-heading {
   justify-content: space-between;
-  border-bottom: 1px solid #dce5ef;
+  border-bottom: 1px solid #e5e7eb;
 }
 .athlete-directory-heading h2 {
   display: flex;
@@ -323,8 +323,8 @@
 .athlete-directory-heading h2 span {
   border-radius: 99px;
   padding: 4px 8px;
-  background: #e9f1fa;
-  color: #204971;
+  background: #f1f3f5;
+  color: #374151;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -337,7 +337,7 @@
 }
 .athlete-directory .athlete-directory-scroll {
   border: 0;
-  border-top: 1px solid #dce5ef;
+  border-top: 1px solid #e5e7eb;
   border-radius: 0;
 }
 .athlete-directory-table {
@@ -351,12 +351,19 @@
   vertical-align: middle;
 }
 .athlete-directory-table thead th {
-  background: #eef4fa;
-  color: #234969;
+  background: #f3f4f6;
+  color: #374151;
 }
-.athlete-directory-table tbody tr:nth-child(even) { background: #f8fafd; }
+.athlete-directory-table tbody th,
+.athlete-directory-table tbody td {
+  background: transparent;
+  border-bottom-color: #e5e7eb;
+}
+.athlete-directory-table tbody th { color: inherit; }
+.athlete-directory-table tbody tr { background: #fff; }
+.athlete-directory-table tbody tr:nth-child(even) { background: #fafafa; }
 .athlete-directory-table tbody tr:hover,
-.athlete-directory-table tbody tr:focus-within { background: #eff6fd; }
+.athlete-directory-table tbody tr:focus-within { background: #f1f3f5; }
 .athlete-directory-person {
   display: flex;
   align-items: center;
@@ -368,8 +375,8 @@
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
-  background: #e1edf9;
-  color: #244c77;
+  background: #f0f1f3;
+  color: #374151;
   font-weight: 700;
 }
 .athlete-directory-table .tag {
