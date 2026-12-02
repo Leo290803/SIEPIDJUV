@@ -1055,6 +1055,14 @@ try {
   await schoolRegistrationForm.waitFor({state:'detached'});
   await page.getByRole('button',{name:'Ver inscrições de Futsal',exact:true}).click();
   await page.getByText('Ainda não enviado à Secretaria',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Ver atletas',exact:true}).click();
+  const schoolRoster=page.locator('.school-roster');
+  await schoolRoster.getByText('Atleta conectado',{exact:true}).waitFor();
+  assert.equal(await schoolRoster.locator('iframe').count(),0);
+  await schoolRoster.getByRole('button',{name:'Alterar atletas',exact:true}).click();
+  await schoolRegistrationForm.getByLabel('Atleta 1',{exact:true}).waitFor();
+  await schoolRegistrationForm.getByRole('button',{name:'Fechar inscrição',exact:true}).click();
+
   assert.equal(await page.getByRole('button',{name:'Enviar para análise',exact:true}).count(),0);
   await page.getByRole('button',{name:'Nova inscrição neste evento',exact:true}).click();
   await schoolRegistrationForm.getByLabel('Categoria *',{exact:true}).selectOption(tables.event_categories[0].id);

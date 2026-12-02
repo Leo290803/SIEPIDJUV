@@ -46,6 +46,7 @@ export function fromEvent(row, config = {}) {
     institutionId: row.institution_id,
     name: row.name,
     year: row.edition || "",
+    correctionDeadline: row.correction_deadline,
     type: row.settings?.type || "Outro evento",
     status: statuses[row.status],
     date: row.registration_start

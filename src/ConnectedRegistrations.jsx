@@ -506,6 +506,7 @@ export default function ConnectedRegistrations({
     [successMessage,setSuccessMessage] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [expandedRoster,setExpandedRoster] = useState(null);
   const pdfRequest = useRef(null);
   const [pdfModality,setPdfModality] = useState("");
   const [modalityId,setModalityId] = useState(""),[categoryId,setCategoryId] = useState("");
@@ -806,8 +807,15 @@ export default function ConnectedRegistrations({
                     (c) => c.id === r.category_id,
                   ),
                   proof = category?.proofs.find((p) => p.id === r.proof_id);
+                const roster = data.allocations.filter(a=>a.registration_id===r.id && a.active!==false);
+                const expanded = schoolList && expandedRoster === r.id;
+                const deadline = r.correction_deadline || ev(r)?.correctionDeadline;
+                const canEditRoster = r.status === "draft" ||
+                  (r.status === "correction_requested" && (!deadline || Date.parse(deadline) >= Date.now()));
+                const editRoster = () => onRoute ? onRoute({id:r.id}) : setEditing(r);
                 return (
-                  <tr key={r.id}>
+                  <React.Fragment key={r.id}>
+                  <tr>
                     {!schoolList&&<td>
                       <strong>{ev(r)?.name || "Evento"}</strong>
                       <div>{sc(r)?.name}</div>
@@ -816,13 +824,7 @@ export default function ConnectedRegistrations({
                       {!selectedCategory && [!modality && category?.modality,category?.name].filter(Boolean).join(" · ")}
                       {proof ? <div>{proof.name}</div> : selectedCategory && "Sem prova específica"}
                     </td>
-                    <td>
-                      {
-                        data.allocations.filter(
-                          (a) => a.registration_id === r.id,
-                        ).length
-                      }
-                    </td>
+                    <td>{roster.length}</td>
                     <td>
                       <span
                         className={
@@ -841,7 +843,12 @@ export default function ConnectedRegistrations({
                     </td>
                     <td>
                       <div className="staff-actions">
-                        {!manager && ["draft", "correction_requested"].includes(
+                        {schoolList && <button type="button" className="secondary" aria-expanded={expanded}
+                          aria-controls={expanded ? `roster-${r.id}` : undefined}
+                          onClick={()=>setExpandedRoster(expanded ? null : r.id)}>
+                          {expanded ? "Ocultar atletas" : "Ver atletas"}
+                        </button>}
+                        {!schoolList && !manager && ["draft", "correction_requested"].includes(
                           r.status,
                         ) && (
                           <button
@@ -853,15 +860,15 @@ export default function ConnectedRegistrations({
                             {r.status === "correction_requested" ? "Corrigir pendências" : "Concluir inscrição"}
                           </button>
                         )}
-                        <button
+                        {!schoolList && <button
                           className="secondary"
                           onClick={() => openReview(r)}
                           disabled={busy}
                         >
                           {manager ? r.status === "submitted" ? "Conferir inscrição" : "Ver inscrição" : "Ver detalhes"}
-                        </button>
+                        </button>}
                         {manager && actions(r).length > 0 && <details className="registration-more"><summary>Mais ações</summary><div>{["draft","correction_requested"].includes(r.status) && <button className="secondary" onClick={() => onRoute ? onRoute({id:r.id}) : setEditing(r)}>Continuar</button>}{actions(r).map(([label,value]) => <button key={value} className="secondary" onClick={() => setDecision({r,status:value,label})}>{label}</button>)}</div></details>}
-                        {!manager && actions(r).map(([label, value]) => (
+                        {!schoolList && !manager && actions(r).map(([label, value]) => (
                           <button
                             className="secondary"
                             key={value}
@@ -875,6 +882,26 @@ export default function ConnectedRegistrations({
                       </div>
                     </td>
                   </tr>
+                  {expanded && <tr className="school-roster-row"><td colSpan={4}>
+                    <div id={`roster-${r.id}`} className="school-roster">
+                      <strong>{proof ? `Atletas · ${proof.name}` : "Atletas da inscrição"}</strong>
+                      {roster.length ? <ul>{[...roster].sort((a,b)=>a.slot_number-b.slot_number).map(allocation=>
+                        <li key={allocation.id || allocation.participation_id}>{
+                          data.athletes.find(person=>person.personId===allocation.person_id && person.schoolId===r.school_id)?.name ||
+                          "Nome indisponível"
+                        }</li>)}</ul> : <p>Nenhum atleta nesta inscrição.</p>}
+                      {r.status === "approved" && <p className="form-note">Para alterar os atletas de uma inscrição aprovada, fale com a Secretaria.</p>}
+                      <div className="staff-actions">
+                        {canEditRoster && <button type="button" className="primary" onClick={editRoster}>Alterar atletas</button>}
+                        <button type="button" className="secondary" onClick={()=>openReview(r)} disabled={busy}>
+                          {r.status === "correction_requested" ? "Ver orientações e documentos" : "Documentos e histórico"}
+                        </button>
+                        {actions(r).map(([label,value])=><button type="button" key={value} className="secondary"
+                          onClick={()=>setDecision({r,status:value,label})}>{label}</button>)}
+                      </div>
+                    </div>
+                  </td></tr>}
+                  </React.Fragment>
                 );
               })}
               {!rows.length && (
