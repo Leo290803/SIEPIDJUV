@@ -1100,7 +1100,13 @@ try {
   assert.equal(await reviewDialog.evaluate(el => el.scrollWidth > el.clientWidth+1),false);
   await page.setViewportSize({width:1440,height:1000});
   await reviewDialog.getByAltText('Foto de identificação do cadastro').waitFor();
+  const documentName=tables.document_requirements[0].name;
+  assert.equal(await reviewDialog.locator('.review-document-image, .review-document-pdf').count(),0);
+  assert.equal(await reviewDialog.getByText('Comissão técnica vinculada',{exact:true}).count(),0);
+  await reviewDialog.getByRole('button',{name:`Ver ${documentName}`,exact:true}).click();
   await page.waitForFunction(()=>{const img=document.querySelector('.review-document-image');return img?.complete&&img.naturalWidth>0;});
+  await reviewDialog.getByRole('button',{name:`Ocultar ${documentName}`,exact:true}).click();
+  assert.equal(await reviewDialog.locator('.review-document-image').count(),0);
   await reviewDialog.getByLabel('O que precisa de correção em Atleta conectado?',{exact:true}).fill('Conferir elenco e reenviar para análise');
   const correctionDocument=tables.document_requirements[0];
   await reviewDialog.getByLabel(`O que precisa de correção em Atleta conectado — ${correctionDocument.name}?`,{exact:true}).fill('Confira o comprovante enviado');

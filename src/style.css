@@ -199,7 +199,7 @@
 .review-photo {width:110px;height:140px;object-fit:cover;border-radius:6px;}
 .review-note {display:grid;gap:8px;margin:16px 0;}
 .review-note textarea {width:100%;box-sizing:border-box;resize:vertical;min-height:64px;}
-.review-document {padding:16px 0;border-bottom:1px solid #d9e2ee;}
+.review-document {padding:8px 0;border-bottom:1px solid #d9e2ee;}
 .review-file {margin:12px 0;overflow-wrap:anywhere;}
 .review-reason {white-space:pre-wrap;overflow-wrap:anywhere;}
 .review-decisions {border-top:1px solid #d9e2ee;margin-top:20px;padding-top:16px;}
@@ -444,3 +444,10 @@
 
 .school-roster ul { margin: 8px 0 12px; padding-left: 20px; }
 .school-roster li + li { margin-top: 4px; }
+
+.review-document-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.review-document-heading small { display: block; margin-top: 3px; color: #53637a; }
+.review-document-toggle { flex: 0 0 auto; justify-content: center; min-width: 36px; min-height: 36px; }
+.review-document > .review-file { margin-top: 10px; }
+.review-guardian { margin-top: 16px; }
+.review-guardian summary { font-weight: 600; }

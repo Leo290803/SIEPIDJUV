@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from "lucide-react";
 import SchoolCorrections from "./SchoolCorrections.jsx";
 import React, {useEffect, useState} from "react";
 import {registrationStatusLabel} from "./data/peopleMapping.js";
@@ -25,13 +26,30 @@ export function PrivateFile({attachment, api, photo = false}) {
   </div>;
 }
 
+function ReviewDocument({ label, requirement, attachment, api, children }) {
+  const [open, setOpen] = useState(false);
+  return <div className="review-document">
+    <div className="review-document-heading">
+      <div><strong>{label}</strong>{requirement && <small>{requirement}</small>}
+        {!attachment && <small>Não anexado</small>}
+      </div>
+      {attachment && <button type="button" className="secondary review-document-toggle"
+        aria-label={`${open ? "Ocultar" : "Ver"} ${label}`} aria-expanded={open}
+        onClick={()=>setOpen(value=>!value)}>
+        {open ? <EyeOff size={17} aria-hidden="true"/> : <Eye size={17} aria-hidden="true"/>}
+      </button>}
+    </div>
+    {open && attachment && <PrivateFile attachment={attachment} api={api}/>}
+    {children}
+  </div>;
+}
+
 export default function RegistrationReview({history, event, school, data, api, manager, onDecision, onContinue, navigation, savedNotes, onNotesChange, onCorrect, onResend, submitting, submissionFeedback, submissionError}) {
   const [tab, setTab] = useState("review"), [notes, setNotes] = useState(savedNotes || {}), [athleteIndex, setAthleteIndex] = useState(0);
   const r = history.r;
   const category = event?.categories.find(c => c.id === r.category_id);
   const proof = category?.proofs.find(p => p.id === r.proof_id);
   const roster = data.allocations.filter(a => a.registration_id === r.id && a.active !== false);
-  const assignedStaff = data.registrationStaff.filter(item=>item.registration_id===r.id);
   const currentIndex = Math.min(athleteIndex, Math.max(0, roster.length-1));
   const latest = [...history.decisions].sort((a,b) => b.created_at.localeCompare(a.created_at))[0];
   const policy = event ? guardianPolicy(event) : null;
@@ -68,20 +86,15 @@ export default function RegistrationReview({history, event, school, data, api, m
           {note(person.name)}
           <h4>Documentos do evento</h4>
           {!requirements.length && !Object.keys(documents).length && <p>Nenhum documento solicitado.</p>}
-          {requirements.map(req => <div className="review-document" key={req.id}><strong>{req.name}{req.required ? " · Obrigatório" : " · Opcional"}</strong>{documents[req.id] ? <PrivateFile key={documents[req.id].id} attachment={documents[req.id]} api={api} /> : <p>{req.required ? "Documento obrigatório não anexado" : "Não anexado"}</p>}{note(`${person.name} — ${req.name}`)}</div>)}
-          {Object.entries(documents).filter(([id]) => !requirements.some(req => req.id === id)).map(([id,doc]) => <PrivateFile key={id} attachment={doc} api={api} />)}
-          {policy?.enabled && isMinorAt(person.birth, policy.referenceDate) && guardianFields.some(field => policy.fields[field.key] !== "hidden" && profile?.additionalData?.[field.key]) && <><h4>Responsável legal informado</h4><dl className="review-data">{guardianFields.map(field => policy.fields[field.key] !== "hidden" && profile?.additionalData?.[field.key] && <div key={field.key}><dt>{field.label}</dt><dd>{profile.additionalData[field.key]}</dd></div>)}</dl></>}
+          {requirements.map(req => <ReviewDocument key={req.id} label={req.name}
+            requirement={req.required ? "Obrigatório" : "Opcional"} attachment={documents[req.id]} api={api}>
+            {note(`${person.name} — ${req.name}`)}
+          </ReviewDocument>)}
+          {Object.entries(documents).filter(([id]) => !requirements.some(req => req.id === id)).map(([id,doc]) =>
+            <ReviewDocument key={id} label={doc.name || "Documento anexado"} attachment={doc} api={api}/>)}
+          {policy?.enabled && isMinorAt(person.birth, policy.referenceDate) && guardianFields.some(field => policy.fields[field.key] !== "hidden" && profile?.additionalData?.[field.key]) && <details className="review-guardian"><summary>Responsável legal informado</summary><dl className="review-data">{guardianFields.map(field => policy.fields[field.key] !== "hidden" && profile?.additionalData?.[field.key] && <div key={field.key}><dt>{field.label}</dt><dd>{profile.additionalData[field.key]}</dd></div>)}</dl></details>}
         </section>;
       })}
-      <section className="panel">
-        <h3>Comissão técnica vinculada</h3>
-        <p>{assignedStaff.length ? assignedStaff.map(assignment=>{
-          const person=data.staff.find(p=>p.personId===assignment.person_id&&p.schoolId===r.school_id);
-          const role=event?._staffRoles?.find(item=>item.id===assignment.staff_role_id);
-          return [person?.name||"Profissional",role?.name].filter(Boolean).join(" · ");
-        }).join(", ") : "Nenhum profissional vinculado a esta inscrição."}</p>
-        {manager && <small>A aprovação dos profissionais é feita separadamente em Conferência da comissão técnica.</small>}
-      </section>
       {canReview && <div className="review-decisions"><p>As orientações serão enviadas à escola na justificativa. Confira e confirme a decisão na próxima etapa.</p><div className="staff-actions"><button className="primary" onClick={() => onDecision("approved", "Aprovar inscrição")}>Aprovar inscrição</button><button className="secondary" onClick={() => onDecision("correction_requested", "Solicitar correção", correctionReason)}>Solicitar correção</button><button className="secondary" onClick={() => onDecision("rejected", "Indeferir")}>Indeferir</button></div></div>}
     </div> : <div role="tabpanel" aria-label="Histórico">
       <p>As versões abaixo preservam os dados enviados em cada etapa. A conferência mostra o cadastro atual.</p>
