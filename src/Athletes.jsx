@@ -1,3 +1,4 @@
+import { useLocalPagination } from "./data/useLocalPagination.js";
 import ServerPagination from "./ServerPagination.jsx";
 import { useServerFilters } from "./data/useServerFilters.js";
 import PersonPhoto from "./PersonPhoto.jsx";
@@ -219,6 +220,7 @@ export default function Athletes({
         [r.name, r.cpf, schoolName(r)].join(" ").replace(/[.\-]/g, ""),
       ).includes(normalize(query.replace(/[.\-]/g, ""))),
   );
+  const localPage = useLocalPagination(remote ? [] : shown);
   const total = remote?.total ?? shown.length;
   const filtersChanged = !!query || status !== "active" || (!schoolId && !!schoolFilter);
   return (
@@ -294,6 +296,7 @@ export default function Athletes({
             </button>
           )}
         </div>
+        <ServerPagination {...(remote || localPage.pagination)} />
         <div className="table-scroll athlete-directory-scroll" role="region" aria-label="Tabela de atletas" tabIndex={0}>
           <table className="athlete-directory-table" aria-label="Cadastros de atletas" aria-busy={remote?.loading || undefined}>
             <thead>
@@ -307,7 +310,7 @@ export default function Athletes({
               </tr>
             </thead>
             <tbody>
-              {shown.map((r) => {
+              {(remote ? shown : localPage.rows).map((r) => {
                 const profile = event && r.eventProfiles?.[String(event.id)];
                 const complete = profile?.status === "complete" && !athleteEventPending(r, event).length;
                 const [tone, label] = r.archived ? ["draft", "Arquivado"]
@@ -362,7 +365,6 @@ export default function Athletes({
           </table>
         </div>
       </div>
-      {remote && <ServerPagination {...remote} />}
       {editing && event && (
         <EventAthleteForm
           connected={connected}

@@ -92,7 +92,7 @@ export default function InstitutionPortal({
     conferenceParams.has("profissional") && conferenceParams.has("evento");
   const staffConference = (conferenceSelector || schoolConferenceLink) &&
     conferenceParams.get("tipo") === "comissao";
-  const planKey = JSON.stringify(pagePlan(staffConference ? {...route,page:'Conferência técnica'} : route,list.filters,list.offset));
+  const planKey = JSON.stringify(pagePlan(staffConference ? {...route,page:'Conferência técnica'} : route,list.filters,list.offset,list.limit));
   useEffect(() => {
     let active = true;
     setCatalogLoading(true);
@@ -114,7 +114,8 @@ export default function InstitutionPortal({
     return ()=>{active=false;controller.abort();};
   },[api,tenant,scope,planKey,refreshKey]);
   const remote = {summary:data.summary,total:data.total || 0,offset:list.offset,limit:JSON.parse(planKey).limit,loading:dataLoading,filters:list.filters,
-    onFilters:filters=>setListState({scope,filters,offset:0}),
+    onFilters:filters=>setListState({...list,scope,filters,offset:0}),
+    onLimit:limit=>setListState({...list,scope,limit,offset:0}),
     onPage:offset=>setListState({...list,scope,offset})};
   const school = schools.find((s) => s.id === schoolId);
   const activeEvent = events.find(

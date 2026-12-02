@@ -158,10 +158,10 @@ export function portalRepository(client) {
       p_direction:options.direction || "asc",p_offset:options.offset || 0,p_limit:options.limit || 25,p_snapshot:options.snapshot || null,
     },signal),
     savePerson,
-    badgeReadiness: (event,school,role,query,offset,signal) => queryPage("siep_badge_readiness_page",{
-      p_event_id:event,p_school_id:school,p_role:role||null,p_query:query,p_offset:offset,p_limit:25,
+    badgeReadiness: (event,school,role,query,offset,signal,limit=25) => queryPage("siep_badge_readiness_page",{
+      p_event_id:event,p_school_id:school,p_role:role||null,p_query:query,p_offset:offset,p_limit:limit,
     },signal),
-    badgeCandidates: async (event, school, role, query = "", offset = 0, signal) => queryPage("siep_badge_page", { p_event_id:event, p_school_id:school, p_role:role, p_query:query, p_offset:offset, p_limit:25 },signal),
+    badgeCandidates: async (event, school, role, query = "", offset = 0, signal,limit=25) => queryPage("siep_badge_page", { p_event_id:event, p_school_id:school, p_role:role, p_query:query, p_offset:offset, p_limit:limit },signal),
     defaultBadgeTemplate: (tenant,role,signal) => queryPage("siep_default_badge_template",{p_institution_id:tenant,p_role:role},signal),
     prepareDefaultBadgeArt: (tenant,file) => queryPage("siep_prepare_default_badge_art",{p_institution_id:tenant,p_name:file.name,p_mime_type:file.type,p_size_bytes:file.size}),
     saveDefaultBadgeTemplate: (tenant,role,version,layout,background,reverseBackground) => queryPage("siep_save_default_badge_template",{p_institution_id:tenant,p_role:role,p_expected_version:version,p_layout:layout,p_background_id:background||null,p_reverse_background_id:reverseBackground||null}),
@@ -239,7 +239,7 @@ export function portalRepository(client) {
     },
     submitStaffEvent: (tenant,event,school,person) => queryPage("siep_submit_staff_event",{p_institution_id:tenant,p_event_id:event,p_school_id:school,p_person_id:person}),
     staffEventStatus: (tenant,event,school,people,signal) => queryPage("siep_staff_event_status",{p_institution_id:tenant,p_event_id:event,p_school_id:school,p_people:people},signal),
-    staffPage: (tenant,school,filters,offset,signal) => queryPage("siep_staff_conference_page",{p_institution_id:tenant,p_school_id:school||null,p_filters:filters,p_offset:offset,p_limit:10},signal),
+    staffPage: (tenant,school,filters,offset,signal,limit=10) => queryPage("siep_staff_conference_page",{p_institution_id:tenant,p_school_id:school||null,p_filters:filters,p_offset:offset,p_limit:limit},signal),
     staffDetail: (tenant,event,school,person,signal) => queryPage("siep_staff_conference_detail",{p_institution_id:tenant,p_event_id:event,p_school_id:school,p_person_id:person},signal),
     reviewStaff: (tenant,row,status,reason) => queryPage("siep_review_staff",{p_institution_id:tenant,p_event_id:row.event_id,p_school_id:row.school_id,p_person_id:row.person_id,p_expected_revision:row.revision,p_fingerprint:row.fingerprint,p_status:status,p_reason:reason}),
     notifications: (tenant,signal) => queryPage("siep_notification_center",{p_institution_id:tenant},signal),

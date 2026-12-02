@@ -731,7 +731,7 @@ export default function ConnectedRegistrations({
           }}>{selectedCategory ? `Voltar para ${modality.name}` : "Voltar às modalidades"}</button>
           <h2>{[modality.name,selectedCategory?.name].filter(Boolean).join(" · ")}</h2>
         </div>}
-        {showGroups ? <SchoolRegistrationGroups event={event} groups={groups} modality={modality}
+        {showGroups ? <SchoolRegistrationGroups key={modality?.id || "modalities"} event={event} groups={groups} modality={modality}
           onModality={id=>{setModalityId(id);setCategoryId("");}} onCategory={setCategoryId} loading={scopeLoading}/>
         : scopeLoading ? <p role="status">Carregando inscrições…</p> :
         <div className="table-scroll">

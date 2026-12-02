@@ -1,3 +1,5 @@
+import ServerPagination from "./ServerPagination.jsx";
+import { useLocalPagination } from "./data/useLocalPagination.js";
 import React, { useEffect, useState } from "react";
 import { supabase, readableError } from "./data/client.js";
 export default function StaffAccounts({ tenant }) {
@@ -35,6 +37,7 @@ export default function StaffAccounts({ tenant }) {
       setBusy(false);
     }
   }
+  const page = useLocalPagination(rows);
   return (
     <div className="panel">
       <h2>Usuários da Secretaria</h2>
@@ -88,7 +91,7 @@ export default function StaffAccounts({ tenant }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {page.rows.map((r) => (
               <tr key={r.id}>
                 <td>
                   {r.name || r.email}
@@ -124,6 +127,7 @@ export default function StaffAccounts({ tenant }) {
           </tbody>
         </table>
       </div>
+      <ServerPagination {...page.pagination} />
     </div>
   );
 }

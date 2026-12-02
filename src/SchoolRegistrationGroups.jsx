@@ -1,3 +1,5 @@
+import ServerPagination from "./ServerPagination.jsx";
+import {useLocalPagination} from "./data/useLocalPagination.js";
 import React from "react";
 import { ChevronRight } from "lucide-react";
 
@@ -10,7 +12,6 @@ function attention(group) {
 }
 
 export default function SchoolRegistrationGroups({event, groups, modality, onModality, onCategory, loading}) {
-  if (loading && !groups.length) return <p role="status">Carregando inscrições…</p>;
   const categories = new Map(event.categories.map(item => [item.id,item]));
   let entries;
   if (modality) {
@@ -38,9 +39,11 @@ export default function SchoolRegistrationGroups({event, groups, modality, onMod
         : countLabel(group.categories,"categoria com inscrição","categorias com inscrições"),
     }));
   }
+  const page = useLocalPagination(entries.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")));
+  if (loading && !groups.length) return <p role="status">Carregando inscrições…</p>;
   if (!entries.length) return <p className="empty">Nenhuma inscrição encontrada.</p>;
-  return <ul className="school-registration-groups">
-    {entries.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")).map(entry => (
+  return <><ul className="school-registration-groups">
+    {page.rows.map(entry => (
       <li key={entry.id}>
         <button type="button" onClick={()=>modality ? onCategory(entry.id) : onModality(entry.id)}
           aria-label={`Ver inscrições de ${entry.name}`}>
@@ -49,5 +52,5 @@ export default function SchoolRegistrationGroups({event, groups, modality, onMod
         </button>
       </li>
     ))}
-  </ul>;
+  </ul><ServerPagination {...page.pagination} loading={loading}/></>;
 }

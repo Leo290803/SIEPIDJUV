@@ -16,9 +16,13 @@ module.exports=async function({page,tables,tenant,queryCalls}){
   }
   await page.getByRole('button',{name:'Atletas',exact:true}).click();
   await page.getByText('10001 atletas',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('table',{name:'Cadastros de atletas'}).getByRole('rowheader').count(),25,'Lista montou mais de uma página no DOM');
+  const athletes=page.getByRole('table',{name:'Cadastros de atletas'}).getByRole('rowheader');
+  assert.equal(await athletes.count(),10);
+  await page.getByLabel('Linhas por página',{exact:true}).selectOption('25');
+  await page.getByText('Exibindo 1 a 25 de 10001 registros',{exact:true}).waitFor();
+  assert.equal(await athletes.count(),25);
   await page.getByRole('button',{name:'Próxima',exact:true}).click();
-  await page.getByText('26 a 50 de 10001',{exact:true}).waitFor();
+  await page.getByText('Exibindo 26 a 50 de 10001 registros',{exact:true}).waitFor();
   assert.equal(await page.getByRole('table',{name:'Cadastros de atletas'}).getByRole('rowheader').count(),25);
   const count=queryCalls.length;
   for(const text of ['V','Volume','Volume atleta 099','Volume atleta 09999'])await page.getByLabel('Buscar atletas',{exact:true}).fill(text);

@@ -1269,11 +1269,11 @@ try {
   const queueAllocations=[{...tables.registration_athletes[0],id:randomUUID(),registration_id:queueFixtures[0].id},{...tables.registration_athletes[0],id:randomUUID(),registration_id:queueFixtures[0].id,person_id:queuePerson.id,participation_id:queuePart.id,slot_number:2}];
   tables.people.push(queuePerson);tables.school_people.push(queueLink);tables.event_participations.push(queuePart);tables.registration_athletes.push(...queueAllocations);
   await page.reload();
-  await page.getByText('1 a 10 de 13',{exact:true}).waitFor();
+  await page.getByText('Exibindo 1 a 10 de 13 registros',{exact:true}).waitFor();
   assert.equal(await page.locator('.registration-compact-list tbody tr').count(),10);
   await page.screenshot({path:'/tmp/siep-registration-queue-desktop.png',fullPage:true});
   await page.getByRole('button',{name:'Aguardando análise',exact:true}).click();
-  await page.getByText('1 a 2 de 2',{exact:true}).waitFor();
+  await page.getByText('Exibindo 1 a 2 de 2 registros',{exact:true}).waitFor();
   assert.ok(queryCalls.some(call=>call.table==='siep_portal_page'&&call.body.p_mode==='registrations'&&call.body.p_limit===10&&call.body.p_filters.status==='submitted'));
   await page.getByRole('button',{name:'Conferir inscrição',exact:true}).first().click();
   const queueReview=page.getByRole('dialog',{name:'Análise da inscrição',exact:true});
@@ -1495,7 +1495,7 @@ try {
   const readinessCall=queryCalls.find(call=>call.table==='siep_badge_readiness_page');
   assert.equal(readinessCall.body.p_event_id,registration.event_id);
   assert.equal(readinessCall.body.p_school_id,registration.school_id);
-  assert.equal(readinessCall.body.p_limit,25);
+  assert.equal(readinessCall.body.p_limit,10);
   await readiness.getByRole('button',{name:'Fechar pendências',exact:true}).click();
   await page.getByRole('checkbox',{name:'Selecionar Atleta conectado · Atleta',exact:true}).check();
   await page.getByRole('checkbox',{name:'Selecionar Técnico do crachá de teste · Comissão técnica',exact:true}).check();

@@ -388,3 +388,18 @@
   flex-wrap: nowrap;
   justify-content: flex-start;
 }
+
+.table-pagination .pagination-summary {
+  margin-left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.pagination-summary label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pagination-summary select { min-width: 60px; }
+.athlete-directory-panel > .table-pagination { padding: 0 18px 12px; margin: 0; }

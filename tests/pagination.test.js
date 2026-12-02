@@ -7,7 +7,7 @@ test('cada rota solicita somente a tela e mantém o escopo escolar',()=>{
  assert.equal(pagePlan({page:'Relatórios'}).mode,'light');
  assert.equal(pagePlan({page:'Visão geral'}).mode,'dashboard');
  const plan=pagePlan({page:'Atletas',schoolId:'s',recordId:'p',action:'edit'},{query:'Ana'},50);
- assert.equal(plan.mode,'people');assert.equal(plan.role,'athlete');assert.equal(plan.schoolId,'s');assert.equal(plan.offset,50);assert.equal(plan.limit,25);assert.equal(plan.detailId,'p');
+ assert.equal(plan.mode,'people');assert.equal(plan.role,'athlete');assert.equal(plan.schoolId,'s');assert.equal(plan.offset,50);assert.equal(plan.limit,10);assert.equal(plan.detailId,'p');
  assert.equal(pagePlan({page:'Minhas inscrições',action:'editRegistration',registrationId:'r'}).edit,true);
 });
 test('exportação busca lotes sequenciais, usa o mesmo marcador e inclui a última página',async()=>{
@@ -31,10 +31,12 @@ test('cancelamento impede novas consultas e processamento do lote recebido',asyn
  assert.equal(calls,1);assert.equal(batches,0);
 });
 
-test("fila de inscrições usa páginas curtas sem reduzir páginas de pessoas",()=>{
+test("listas usam páginas curtas e aceitam tamanhos previstos",()=>{
  assert.equal(pagePlan({page:"Inscrições"}).limit,10);
  assert.equal(pagePlan({page:"Minhas inscrições"}).limit,10);
- assert.equal(pagePlan({page:"Atletas"}).limit,25);
+ assert.equal(pagePlan({page:"Atletas"}).limit,10);
+ assert.equal(pagePlan({page:"Atletas"},{},25,25).limit,25);
+ assert.equal(pagePlan({page:"Notificações"},{},0,99).limit,10);
 });
 
 test('filtro da escola na Secretaria mantém prioridade da escola autorizada na rota',()=>{assert.equal(pagePlan({page:'Inscrições'},{schoolId:'filter'}).schoolId,'filter');assert.equal(pagePlan({page:'Minhas inscrições',schoolId:'authorized'},{schoolId:'other'}).schoolId,'authorized');});

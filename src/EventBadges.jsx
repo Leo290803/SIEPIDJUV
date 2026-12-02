@@ -1,3 +1,4 @@
+import {useLocalPagination} from "./data/useLocalPagination.js";
 import BadgeReadiness from "./BadgeReadiness.jsx";
 import BadgeTemplateEditor from "./BadgeTemplateEditor.jsx";
 import ServerPagination from "./ServerPagination.jsx";
@@ -11,6 +12,7 @@ const keyOf = row => [row.school_id,row.person_id,row.role].join(":");
 export default function EventBadges({events,schools,api,tenant}) {
  const [eventId,setEventId]=useState(""),[schoolId,setSchoolId]=useState(""),[role,setRole]=useState(""),[query,setQuery]=useState(""),[rows,setRows]=useState([]),[history,setHistory]=useState([]),[selected,setSelected]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[refresh,setRefresh]=useState(0);
  const [configuring,setConfiguring]=useState(null),[readinessOpen,setReadinessOpen]=useState(false);
+ const [limit,setLimit]=useState(10);
  const [offset,setOffset]=useState(0),[total,setTotal]=useState(0);
  const event=events.find(e=>e.id===eventId),school=schools.find(s=>s.id===schoolId);
  const registrationsPath=`/secretaria/${tenant}/inscricoes`;
@@ -20,16 +22,16 @@ export default function EventBadges({events,schools,api,tenant}) {
   setRows([]);setHistory([]);setSelected([]);setError("");setMessage("");
   if(!eventId)return;
   setLoading(true);
-  const timer=setTimeout(()=>Promise.all([api.badgeCandidates(eventId,schoolId||null,role||null,query,offset,controller.signal),api.badgeHistory(tenant,eventId,schoolId||null)])
+  const timer=setTimeout(()=>Promise.all([api.badgeCandidates(eventId,schoolId||null,role||null,query,offset,controller.signal,limit),api.badgeHistory(tenant,eventId,schoolId||null)])
    .then(([result,history])=>{if(active){setRows(result.rows);setTotal(result.total);setHistory(history);}})
    .catch(error=>{if(active)setError(readableError(error));})
    .finally(()=>{if(active)setLoading(false);}),350);
   return ()=>{active=false;clearTimeout(timer);controller.abort();};
- },[api,tenant,eventId,schoolId,role,query,offset,refresh]);
+ },[api,tenant,eventId,schoolId,role,query,offset,limit,refresh]);
  const visible=rows;
  const chosen=rows.filter(r=>selected.includes(keyOf(r)));
  const available=visible.filter(r=>r.photo_id);
- const filteredHistory=history.filter(b=>!role||b.role===role);
+ const historyPage=useLocalPagination(history.filter(b=>!role||b.role===role));
  const selectAll=()=>setSelected(available.slice(0,50).map(keyOf));
  function openPreview() {
   const popup=window.open("","_blank","popup,width=900,height=800");
@@ -80,12 +82,12 @@ export default function EventBadges({events,schools,api,tenant}) {
        {role!=="staff"&&role!=="responsible"&&<Link to={registrationsPath}>Conferir inscrições de atletas</Link>}
        {role!=="athlete"&&role!=="responsible"&&<Link to={`${registrationsPath}?${staffReviewParams}`}>Conferir comissão técnica</Link>}
     </div></td></tr>}</tbody></table></div>
-    <ServerPagination total={total} offset={offset} loading={loading||busy} onPage={setOffset} />
+    <ServerPagination total={total} offset={offset} loading={loading||busy} onPage={setOffset} limit={limit} onLimit={size=>{setLimit(size);setOffset(0);}} />
     <p className="form-note">A seleção é feita por página. Emita este lote antes de mudar de página ou de filtros.</p>
     {rows.some(r=>!r.photo_id)&&<p className="form-note">Cadastros sem foto aparecem para conferência. Complete a foto antes de emitir o crachá.</p>}
     <div className="school-form-footer"><button className="primary" disabled={busy||loading||!chosen.length||event?.status==='Arquivado'} onClick={emit}><Printer size={16}/>{busy?'Preparando…':'Emitir e abrir impressão'}</button></div>
    </>}
-   <section className="badge-history"><h3>Histórico de emissões</h3><p className="form-note">A reimpressão mantém os dados e a foto da emissão original. Até 100 emissões recentes por consulta.</p><div className="table-scroll"><table><thead><tr><th>Pessoa</th><th>Escola</th><th>Perfil</th><th>Versão</th><th>Emissão</th><th>Ação</th></tr></thead><tbody>{filteredHistory.map(b=><tr key={b.id}><td>{b.snapshot.person_name}</td><td>{b.snapshot.school_name}</td><td>{b.snapshot.role_label}</td><td>{b.version}{!b.is_current?' · anterior':''}</td><td>{new Date(b.issued_at).toLocaleString('pt-BR')}</td><td><button className="secondary" disabled={busy} onClick={()=>reprint(b)}>Reimprimir</button></td></tr>)}{!filteredHistory.length&&<tr><td colSpan={6} className="table-empty">Nenhum crachá emitido para este evento e escola.</td></tr>}</tbody></table></div></section>
+   <section className="badge-history"><h3>Histórico de emissões</h3><p className="form-note">A reimpressão mantém os dados e a foto da emissão original. Até 100 emissões recentes por consulta.</p><div className="table-scroll"><table><thead><tr><th>Pessoa</th><th>Escola</th><th>Perfil</th><th>Versão</th><th>Emissão</th><th>Ação</th></tr></thead><tbody>{historyPage.rows.map(b=><tr key={b.id}><td>{b.snapshot.person_name}</td><td>{b.snapshot.school_name}</td><td>{b.snapshot.role_label}</td><td>{b.version}{!b.is_current?' · anterior':''}</td><td>{new Date(b.issued_at).toLocaleString('pt-BR')}</td><td><button className="secondary" disabled={busy} onClick={()=>reprint(b)}>Reimprimir</button></td></tr>)}{!historyPage.rows.length&&<tr><td colSpan={6} className="table-empty">Nenhum crachá emitido para este evento e escola.</td></tr>}</tbody></table></div><ServerPagination {...historyPage.pagination} loading={loading||busy}/></section>
   </>}
  </section>;
 }

@@ -1,3 +1,5 @@
+import ServerPagination from "./ServerPagination.jsx";
+import { useLocalPagination } from "./data/useLocalPagination.js";
 import React, { useState } from "react";
 import {
   School,
@@ -153,6 +155,7 @@ export default function Schools({
         (filter === "archived" ? s.archived : !s.archived)) &&
       normalize([s.name, s.city, s.inep].join(" ")).includes(normalize(query)),
   );
+  const {rows, pagination} = useLocalPagination(shown);
   return (
     <section className="schools-page">
       {message && (
@@ -183,14 +186,14 @@ export default function Schools({
               <input
                 aria-label="Buscar escolas"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {setQuery(e.target.value);pagination.onPage(0);}}
                 placeholder="Nome, município ou INEP"
               />
             </label>
             <select
               aria-label="Situação das escolas"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(e) => {setFilter(e.target.value);pagination.onPage(0);}}
             >
               <option value="active">Ativas</option>
               <option value="archived">Arquivadas</option>
@@ -199,7 +202,7 @@ export default function Schools({
           </div>
         </div>
         <div className="school-list">
-          {shown.map((s) => (
+          {rows.map((s) => (
             <article className="school-row" key={s.id}>
               <span className="stat-icon green">
                 <School size={21} />
@@ -261,6 +264,7 @@ export default function Schools({
             </article>
           ))}
         </div>
+        <ServerPagination {...pagination} />
         {!shown.length && (
           <div className="empty">
             <School size={32} />

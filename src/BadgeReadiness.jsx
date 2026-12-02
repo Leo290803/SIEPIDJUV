@@ -19,7 +19,8 @@ const reasons={
 };
 
 export default function BadgeReadiness({api,event,school,role,query,onClose}) {
-  const [offset,setOffset]=useState(0);
+  const [limit,setLimit]=useState(10);
+ const [offset,setOffset]=useState(0);
   const [data,setData]=useState({rows:[],total:0});
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -27,12 +28,12 @@ export default function BadgeReadiness({api,event,school,role,query,onClose}) {
     const controller=new AbortController();
     setLoading(true);
     setError("");
-    api.badgeReadiness(event.id,school.id,role,query,offset,controller.signal)
+    api.badgeReadiness(event.id,school.id,role,query,offset,controller.signal,limit)
       .then(result=>{if(!controller.signal.aborted)setData(result);})
       .catch(error=>{if(!controller.signal.aborted)setError(readableError(error));})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
-  },[api,event.id,school.id,role,query,offset]);
+  },[api,event.id,school.id,role,query,offset,limit]);
   return <div className="modal-backdrop">
     <div className="modal athlete-event-modal" role="dialog" aria-modal="true" aria-labelledby="badge-readiness-title">
       <button type="button" className="close" aria-label="Fechar pendências" onClick={onClose}><X/></button>
@@ -48,7 +49,7 @@ export default function BadgeReadiness({api,event,school,role,query,onClose}) {
           </tr>)}
           {!data.rows.length&&<tr><td colSpan={3} className="table-empty">Nenhuma pessoa encontrada para estes filtros.</td></tr>}
           </tbody></table></div>}
-      {!error && <ServerPagination total={data.total} offset={offset} loading={loading} onPage={setOffset}/>}
+      {!error && <ServerPagination total={data.total} offset={offset} loading={loading} onPage={setOffset} limit={limit} onLimit={size=>{setLimit(size);setOffset(0);}}/>}
     </div>
   </div>;
 }
