@@ -199,6 +199,15 @@ export default function InstitutionPortal({
     loadedPlan.current=planKey;loadedScope.current=scope;setLoading(false);
     setDataLoading(false);
   }
+  async function deleteUnusedRecord(kind, record) {
+    try {
+      await api.deleteUnusedRecord(tenant, kind, record.id);
+    } catch (error) {
+      throw Error(readableError(error));
+    }
+    if (list.offset > 0 && data.total <= list.offset + 1) remote.onPage(Math.max(0, list.offset - remote.limit));
+    setRefreshKey(key => key + 1);
+  }
   async function savePerson(role, entry, options) {
     setBusy(true);
     setError("");
@@ -717,6 +726,7 @@ export default function InstitutionPortal({
                     ))}
                   {page === "Escolas" && !schoolArea && (
                     <Schools
+                      onDelete={record => deleteUnusedRecord("school", record)}
                       records={schools}
                       onOpenSchool={(school) =>
                         navigate(
@@ -784,6 +794,7 @@ export default function InstitutionPortal({
                       }
                       onCloseRecord={() => go("Atletas")}
                       schools={schools}
+                      onDelete={record => deleteUnusedRecord("athlete", record)}
                       onPersist={(entry, options) =>
                         savePerson("athlete", entry, options)
                       }
@@ -810,6 +821,7 @@ export default function InstitutionPortal({
                       }
                       onCloseRecord={() => go("Comissão técnica")}
                       schools={schools}
+                      onDelete={record => deleteUnusedRecord("staff", record)}
                       onPersist={(entry, options) => savePerson("staff", entry, options)}
                     />
                   )}

@@ -1,3 +1,4 @@
+import DeleteRecordButton from "./DeleteRecordButton.jsx";
 import ServerPagination from "./ServerPagination.jsx";
 import { useLocalPagination } from "./data/useLocalPagination.js";
 import React, { useState } from "react";
@@ -33,6 +34,7 @@ const normalize = (s) =>
 export default function Schools({
   records,
   onSaveSchool,
+  onDelete,
   readOnly = false,
   onOpenSchool,
 }) {
@@ -207,6 +209,7 @@ export default function Schools({
                     <Pencil size={14} />
                     Editar
                   </button>
+                      {onDelete && <DeleteRecordButton record={s} onDelete={onDelete} />}
                 </div>
               )}
             </article>

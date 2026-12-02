@@ -355,6 +355,11 @@ try {
       if (table === "siep_remove_person_photo") {
         const photo=tables.person_photos.find(p=>p.person_id===body.p_person_id&&p.is_current);assert.equal(body.p_expected_photo_id,photo?.id||null);if(photo){photo.is_current=false;photo.status="superseded";}return response(route,null);
       }
+      if (table === "siep_delete_unused_record") {
+        assert.equal(body.p_kind, "athlete");
+        assert.ok(tables.school_people.some(link => link.id === body.p_record_id));
+        return response(route,{code:"23514",message:"Este cadastro tem foto de identificação vinculada e não pode ser excluído."},400);
+      }
       if (table === "siep_badge_readiness_page") {
         queryCalls.push({table,body});
         return response(route,{total:1,rows:[{
@@ -869,6 +874,16 @@ try {
     .waitFor();
   assert.equal(tables.people.length, 1);
   assert.equal(tables.person_photos.filter(p=>p.is_current).length,1);
+  const deleteAthlete=page.getByRole("button",{name:"Excluir Atleta conectado",exact:true});
+  const deleteDialog=page.getByRole("dialog",{name:"Excluir cadastro",exact:true});
+  await deleteAthlete.click();
+  await deleteDialog.getByRole("button",{name:"Cancelar",exact:true}).click();
+  await deleteAthlete.click();
+  await deleteDialog.getByRole("button",{name:"Confirmar exclusão",exact:true}).click();
+  await deleteDialog.getByRole("alert").getByText("Este cadastro tem foto de identificação vinculada e não pode ser excluído.",{exact:true}).waitFor();
+  await deleteDialog.getByRole("button",{name:"Cancelar",exact:true}).click();
+  assert.equal(tables.people.length,1);
+
   await page
     .getByRole("button", { name: "Comissão técnica", exact: true })
     .click();

@@ -1,3 +1,4 @@
+import DeleteRecordButton from "./DeleteRecordButton.jsx";
 import { useLocalPagination } from "./data/useLocalPagination.js";
 import ServerPagination from "./ServerPagination.jsx";
 import { useServerFilters } from "./data/useServerFilters.js";
@@ -33,6 +34,7 @@ export default function Athletes({
   records: providedRecords,
   schools: providedSchools,
   onPersist,
+  onDelete,
   onDocumentDownload,
   connected = false,
   routeAction,
@@ -300,6 +302,7 @@ export default function Athletes({
                         <button type="button" className="secondary" aria-label={`Editar ${r.name}`} onClick={() => open(r)}>
                           <Pencil size={14} /> Editar
                         </button>
+                      {onDelete && <DeleteRecordButton record={r} onDelete={onDelete} />}
                       </div>
                     </td>
                   </tr>

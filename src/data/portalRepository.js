@@ -158,6 +158,7 @@ export function portalRepository(client) {
       p_direction:options.direction || "asc",p_offset:options.offset || 0,p_limit:options.limit || 25,p_snapshot:options.snapshot || null,
     },signal),
     savePerson,
+    deleteUnusedRecord: async (tenant,kind,id) => checked(await client.rpc("siep_delete_unused_record",{p_institution_id:tenant,p_kind:kind,p_record_id:id})),
     badgeReadiness: (event,school,role,query,offset,signal,limit=25) => queryPage("siep_badge_readiness_page",{
       p_event_id:event,p_school_id:school,p_role:role||null,p_query:query,p_offset:offset,p_limit:limit,
     },signal),

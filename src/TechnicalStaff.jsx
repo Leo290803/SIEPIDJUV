@@ -1,3 +1,4 @@
+import DeleteRecordButton from "./DeleteRecordButton.jsx";
 import ServerPagination from "./ServerPagination.jsx";
 import { useServerFilters } from "./data/useServerFilters.js";
 import PersonPhoto from "./PersonPhoto.jsx";
@@ -44,6 +45,7 @@ export default function TechnicalStaff({
   records: providedRecords,
   schools: providedSchools,
   onPersist,
+  onDelete,
   connected = false,
   routeAction,
   routeRecordId,
@@ -308,6 +310,7 @@ export default function TechnicalStaff({
                         <Pencil size={14} />
                         Editar
                       </button>
+                      {onDelete && <DeleteRecordButton record={r} onDelete={onDelete} />}
                     </div>
                   </td>
                 </tr>

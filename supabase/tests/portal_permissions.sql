@@ -32,6 +32,59 @@ begin
   if exists(select 1 from public.schools where id=sa2 or id=sb) then raise exception 'Responsável leu outra escola';end if;
   perform public.siep_save_connected_person(a,sa,'athlete','{"full_name":"Aluno autorizado","birth_date":"2012-01-01","cpf":"11144477735","gender":"Feminino"}');
   if not exists(select 1 from public.people where full_name='Aluno autorizado' and institution_id=a) then raise exception 'Responsável não conseguiu cadastrar na própria escola';end if;
+  begin
+   perform public.siep_delete_unused_record(a,'school',sa2);
+   raise exception 'Responsável excluiu escola';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
+  declare
+   athlete_id uuid;
+   athlete_link uuid;
+   other_link uuid;
+  begin
+   select id into strict athlete_id from public.people where full_name='Aluno autorizado' and institution_id=a;
+   select id into strict athlete_link from public.school_people where person_id=athlete_id and school_id=sa;
+   insert into public.school_people(institution_id,school_id,person_id,role,status)
+   values(a,sa2,athlete_id,'athlete','approved') returning id into other_link;
+   insert into public.person_photos(institution_id,person_id,object_path,original_name,mime_type,size_bytes,created_by)
+   values(a,athlete_id,a||'/'||athlete_id||'/ficticia.png','ficticia.png','image/png',4,school_user);
+
+   execute 'set local role authenticated';
+   begin
+    perform public.siep_delete_unused_record(a,'athlete',other_link);
+    raise exception 'Responsável excluiu vínculo de outra escola';
+   exception when insufficient_privilege then null;
+   end;
+   begin
+    perform public.siep_delete_unused_record(a,'athlete',athlete_link);
+    raise exception 'Excluiu atleta com foto';
+   exception when check_violation then null;
+   end;
+   execute 'reset role';
+   delete from public.person_photos where person_id=athlete_id;
+   execute 'set local role authenticated';
+   perform public.siep_delete_unused_record(a,'athlete',athlete_link);
+   execute 'reset role';
+   if exists(select 1 from public.school_people where id=athlete_link)
+      or not exists(select 1 from public.school_people where id=other_link) then
+    raise exception 'Exclusão não preservou o vínculo da outra escola';
+   end if;
+   perform set_config('request.jwt.claim.sub',manager_user::text,true);
+   execute 'set local role authenticated';
+   begin
+    perform public.siep_delete_unused_record(a,'school',sa2);
+    raise exception 'Excluiu escola com vínculo';
+   exception when check_violation then null;
+   end;
+   perform public.siep_delete_unused_record(a,'athlete',other_link);
+   execute 'reset role';
+   if exists(select 1 from public.people where id=athlete_id) then
+    raise exception 'Cadastro sem vínculos permaneceu no banco';
+   end if;
+   perform set_config('request.jwt.claim.sub',school_user::text,true);
+  end;
+  execute 'set local role authenticated';
   begin perform public.siep_save_connected_person(a,sa2,'athlete','{}');raise exception 'Responsável escreveu em outra escola';exception when insufficient_privilege then null;end;
   begin perform public.siep_set_staff_account(a,invited_email,'admin','approved');raise exception 'Responsável elevou privilégios';exception when insufficient_privilege then null;end;
   execute 'reset role';

@@ -403,3 +403,6 @@
 }
 .pagination-summary select { min-width: 60px; }
 .athlete-directory-panel > .table-pagination { padding: 0 18px 12px; margin: 0; }
+
+.delete-record-dialog { position: fixed; inset: 0; margin: auto; width: calc(100% - 32px); border: 0; color: inherit; }
+.delete-record-dialog::backdrop { background: #142e5080; }
