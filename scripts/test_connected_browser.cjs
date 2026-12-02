@@ -1505,7 +1505,13 @@ try {
   const staffEnrollment=page.getByRole('dialog',{name:'Comissão técnica do evento',exact:true});
   await staffEnrollment.getByText('Nenhum profissional inscrito neste evento.',{exact:true}).waitFor();
   await staffEnrollment.getByRole('button',{name:'Inscrever profissional',exact:true}).click();
-  await staffEnrollment.getByRole('button',{name:'Inscrever Técnico do crachá de teste',exact:true}).click();
+  const chooseStaff=staffEnrollment.getByRole('button',{name:'Selecionar Técnico do crachá de teste',exact:true});
+  await chooseStaff.click();
+  await staffEnrollment.getByRole('heading',{name:'Revisar inscrição',exact:true}).waitFor();
+  assert.equal(staffEventEntries.size,0,'Selecionar profissional enviou sem confirmação');
+  await staffEnrollment.getByRole('button',{name:'Voltar',exact:true}).click();
+  await chooseStaff.click();
+  await staffEnrollment.getByRole('button',{name:'Confirmar e enviar',exact:true}).click();
   await staffEnrollment.getByRole('row',{name:/Técnico do crachá de teste/}).getByText('Aguardando análise',{exact:true}).waitFor();
   assert.equal(staffEventEntries.size,1);
   await staffEnrollment.getByRole('button',{name:'Fechar comissão técnica',exact:true}).click();

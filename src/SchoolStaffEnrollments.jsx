@@ -5,6 +5,8 @@ import { readableError } from "./data/client.js";
 import { staffReviewLabels } from "./StaffConference.jsx";
 
 function StaffList({ api, tenant, school, event }) {
+  const [selected, setSelected] = useState(null);
+  const reviewHeading = useRef(null);
   const [selecting, setSelecting] = useState(false);
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
@@ -57,6 +59,16 @@ function StaffList({ api, tenant, school, event }) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [api, tenant, school.id, event.id, selecting, query, offset, revision]);
 
+  useEffect(() => {
+    if (selected) reviewHeading.current?.focus();
+  }, [selected]);
+
+  function choose(row) {
+    setError("");
+    setMessage("");
+    setSelected(row);
+  }
+
   function changeList(next) {
     setLoading(true);
     setSelecting(next);
@@ -71,6 +83,7 @@ function StaffList({ api, tenant, school, event }) {
     try {
       const saved = await api.submitStaffEvent(tenant, event.id, school.id, row.id);
       setMessage(`${row.name} · ${staffReviewLabels[saved.status] || "Inscrição registrada"}`);
+      setSelected(null);
       changeList(false);
       setRevision(value => value + 1);
     } catch (failure) {
@@ -84,6 +97,24 @@ function StaffList({ api, tenant, school, event }) {
     <p>{event.name} · {school.name}</p>
     {message && <p role="status" className="school-success">{message}</p>}
     {error && <p role="alert" className="school-error">{error}</p>}
+    {(selecting || selected) && <ol className="registration-steps" aria-label="Etapas da comissão técnica">
+      <li aria-current={!selected ? "step" : undefined} className={selected ? "completed" : undefined}><span aria-hidden="true">1</span>Escolher profissional</li>
+      <li aria-current={selected ? "step" : undefined}><span aria-hidden="true">2</span>Revisar e enviar</li>
+    </ol>}
+    {selected ? <>
+      <h3 ref={reviewHeading} tabIndex={-1}>Revisar inscrição</h3>
+      <p>Confira os dados. A inscrição vale para o evento inteiro. A Secretaria vai conferir o cadastro após o envio.</p>
+      <dl className="review-data registration-review-summary">
+        <div><dt>Profissional</dt><dd>{selected.name}</dd></div>
+        <div><dt>Função cadastrada</dt><dd>{selected.role || "Não informada"}</dd></div>
+      </dl>
+      <div className="school-form-footer">
+        <button type="button" className="secondary" disabled={busy} onClick={() => { setSelected(null); setError(""); }}>Voltar</button>
+        <button type="button" className="primary" disabled={busy || !canEnroll} onClick={() => enroll(selected)}>
+          {busy ? "Enviando…" : "Confirmar e enviar"}
+        </button>
+      </div>
+    </> : <>
     <div className="table-toolbar">
       <h3>{selecting ? "Profissionais cadastrados" : "Profissionais inscritos"}</h3>
       {selecting ? <button type="button" className="secondary" disabled={busy} onClick={() => changeList(false)}>Ver inscritos</button>
@@ -91,6 +122,7 @@ function StaffList({ api, tenant, school, event }) {
           <Plus size={16}/> Inscrever profissional
         </button>}
     </div>
+    {selecting && <p className="form-note">Escolha quem vai participar. Se o nome não aparecer, confira o cadastro na aba Comissão técnica.</p>}
     {selecting && <label className="search">
       <input aria-label="Buscar profissional para inscrição" value={query} placeholder="Nome ou CPF"
         disabled={busy} onChange={event => { setLoading(true); setQuery(event.target.value); setOffset(0); }}/>
@@ -106,8 +138,8 @@ function StaffList({ api, tenant, school, event }) {
               {row.reason && row.status === "correction_requested" && <div>{row.reason}</div>}</td>
             <td>{canEnroll && (selecting && !row.status || !selecting && row.active && row.status === "correction_requested") &&
               <button type="button" className="secondary" disabled={busy}
-                aria-label={`${row.status ? "Reenviar" : "Inscrever"} ${row.name}`} onClick={() => enroll(row)}>
-                {row.status ? "Reenviar" : "Inscrever"}
+                aria-label={`${row.status ? "Revisar reenvio de" : "Selecionar"} ${row.name}`} onClick={() => choose(row)}>
+                {row.status ? "Revisar reenvio" : "Selecionar"}
               </button>}</td>
           </tr>)}
           {!result.rows.length && <tr><td colSpan={4} className="table-empty">
@@ -118,6 +150,7 @@ function StaffList({ api, tenant, school, event }) {
     </div>}
     {result.total > 10 && <ServerPagination total={result.total} offset={offset} limit={10}
       loading={loading || busy} onPage={setOffset}/>}
+    </>}
   </>;
 }
 
