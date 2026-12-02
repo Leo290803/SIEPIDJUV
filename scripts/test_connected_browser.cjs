@@ -1301,7 +1301,7 @@ try {
   await page.goto(origin+'/secretaria/'+tenant+'/inscricoes');
   await page.getByRole("button", { name: "Conferir inscrição", exact: true }).click();
   await page.getByRole("button", { name: "Aprovar inscrição", exact: true }).click();
-  await page.getByLabel("Justificativa *", { exact: true }).fill("Conferido");
+  assert.equal(await page.getByLabel("Justificativa *", { exact: true }).count(),0);
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
   await page.getByRole("dialog",{name:"Aprovar inscrição",exact:true}).waitFor({state:"detached"});
   await page.getByRole("button",{name:"Fechar histórico",exact:true}).click();
@@ -1363,7 +1363,7 @@ try {
   await page.waitForURL('**/'+queueFixtures[0].id+'/historico');
   assert.equal(await queueReview.getByLabel('O que precisa de correção em Atleta conectado?',{exact:true}).inputValue(),'Conferir documento');
   await queueReview.getByRole('button',{name:'Aprovar inscrição',exact:true}).click();
-  await page.getByLabel('Justificativa *',{exact:true}).fill('Conferência da fila concluída');
+  assert.equal(await page.getByLabel('Justificativa *',{exact:true}).count(),0);
   await page.getByRole('button',{name:'Confirmar e próxima inscrição',exact:true}).click();
   await page.waitForURL('**/'+queueFixtures[1].id+'/historico');
   await queueReview.waitFor();

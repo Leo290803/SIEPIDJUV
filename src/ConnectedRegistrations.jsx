@@ -985,7 +985,7 @@ export default function ConnectedRegistrations({
                   await api.transition(
                     decision.r,
                     decision.status,
-                    f.get("reason").trim(),
+                    decision.status === "approved" ? "Inscrição aprovada" : f.get("reason").trim(),
                     f.get("deadline")
                       ? new Date(f.get("deadline")).toISOString()
                       : null,
@@ -1012,21 +1012,23 @@ export default function ConnectedRegistrations({
               }}
             >
               <fieldset className="form-fields" disabled={busy}>
-                <label>
-                  Justificativa *
-                  <textarea
-                    aria-label="Justificativa *"
-                    rows={5}
-                    name="reason"
-                    required
-                    maxLength={5000}
-                    defaultValue={
-                      decision.status === "submitted"
-                        ? "Envio para análise"
-                        : decision.reason || ""
-                    }
-                  />
-                </label>
+                {decision.status !== "approved" && (
+                  <label>
+                    Justificativa *
+                    <textarea
+                      aria-label="Justificativa *"
+                      rows={5}
+                      name="reason"
+                      required
+                      maxLength={5000}
+                      defaultValue={
+                        decision.status === "submitted"
+                          ? "Envio para análise"
+                          : decision.reason || ""
+                      }
+                    />
+                  </label>
+                )}
                 {decision.status === "correction_requested" && (
                   <label>
                     Prazo para correção *
