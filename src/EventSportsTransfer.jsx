@@ -5,6 +5,8 @@ import { useLocalPagination } from "./data/useLocalPagination.js";
 import { headers, exampleRows, parseSportsRows, planSportsImport, sportsRows } from "./eventSportsSpreadsheet.js";
 
 export default function EventSportsTransfer({ event, onSave, saving }) {
+  const [workbook, setWorkbook] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [issues, setIssues] = useState([]);
   const [sheet, setSheet] = useState(null);
   const [working, setWorking] = useState(false);
@@ -40,7 +42,31 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
     }
   }
 
+  function validateWorkbook(next) {
+    setWorkbook(next);
+    setSheet(null);
+    setIssues([]);
+    setError("");
+    try {
+      setSheet({name:next.name, groups:parseSportsRows(next.rows)});
+      page.pagination.onPage(0);
+    } catch (failure) {
+      if (failure.issues) setIssues(failure.issues);
+      else setError(failure.message);
+    }
+  }
+
+  function applyCorrection(event) {
+    event.preventDefault();
+    const rows = [...workbook.rows];
+    rows[editing.line - 1] = editing.values.map(value=>value.trim());
+    setEditing(null);
+    validateWorkbook({...workbook, rows});
+  }
+
   async function read(file) {
+    setWorkbook(null);
+    setEditing(null);
     setSheet(null);
     setIssues([]);
     issuePage.pagination.onPage(0);
@@ -56,15 +82,9 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
     try {
       const { readSheet } = await import("read-excel-file/browser");
       const rows = await readSheet(file, 1);
-      setSheet({name:file.name,groups:parseSportsRows(rows)});
-    } catch (failure) {
-      if (failure.issues) {
-        setIssues(failure.issues);
-        return;
-      }
-      setError(failure.message.startsWith("Linha ") || failure.message.startsWith("As colunas") ||
-        failure.message.startsWith("Use até") || failure.message.startsWith("A planilha")
-        ? failure.message : "Não foi possível ler a planilha. Use o modelo Excel.");
+      validateWorkbook({name:file.name,rows});
+    } catch {
+      setError("Não foi possível ler a planilha. Use o modelo Excel.");
     } finally {
       setWorking(false);
     }
@@ -103,12 +123,16 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
     {(error || preview?.error) && <p className="school-error" role="alert">{error || preview.error}</p>}
     {!!issues.length && <section aria-label="Problemas na planilha">
       <h3 role="alert">{issues.length} {issues.length === 1 ? "linha precisa" : "linhas precisam"} de revisão</h3>
-      <p>Corrija os valores no Excel e envie a planilha novamente.</p>
+      <p>Clique em Corrigir para editar uma linha e validar a planilha novamente.</p>
       <div className="table-scroll"><table>
-        <thead><tr><th>Linha</th><th>Coluna</th><th>Valor encontrado</th><th>Como corrigir</th></tr></thead>
+        <thead><tr><th>Linha</th><th>Coluna</th><th>Valor encontrado</th><th>Como corrigir</th><th>Ação</th></tr></thead>
         <tbody>{issuePage.rows.map(issue=><tr key={issue.line}>
           <td>{issue.line}</td><td>{issue.field || "Confira a linha"}</td>
           <td>{issue.found || "—"}</td><td>{issue.message}</td>
+          <td><button type="button" className="secondary" disabled={disabled}
+            aria-label={`Corrigir linha ${issue.line}`} onClick={()=>{
+              setEditing({line:issue.line,values:headers.map((_,index)=>String(workbook.rows[issue.line - 1][index] ?? ""))});
+            }}>Corrigir</button></td>
         </tr>)}</tbody>
       </table></div>
       {issues.length > 10 && <ServerPagination {...issuePage.pagination}/>}
@@ -117,6 +141,26 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
         ["Linha","Coluna","Valor encontrado","Como corrigir"],
       )}>Baixar erros em Excel</button>
     </section>}
+    {editing && <div className="modal-backdrop">
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sports-correction-title">
+        <h2 id="sports-correction-title">Corrigir linha {editing.line}</h2>
+        <p>{issues.find(issue=>issue.line===editing.line)?.message}</p>
+        <form onSubmit={applyCorrection}>
+          <div className="form-row">
+            {headers.map((label,index)=><label key={label}>{label}
+              <input value={editing.values[index]} onChange={event=>{
+                const value = event.target.value;
+                setEditing(current=>({...current,values:current.values.map((previous,i)=>i===index ? value : previous)}));
+              }} />
+            </label>)}
+          </div>
+          <div className="school-form-footer">
+            <button type="button" className="secondary" onClick={()=>setEditing(null)}>Cancelar</button>
+            <button type="submit" className="primary">Aplicar e validar</button>
+          </div>
+        </form>
+      </div>
+    </div>}
     {message && <p role="status" className="school-success">{message}</p>}
     {preview?.changes && <>
       <h3>Prévia da importação</h3>

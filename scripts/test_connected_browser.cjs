@@ -792,7 +792,7 @@ try {
   await page
     .getByRole("button", { name: "Salvar evento", exact: true })
     .click();
-  await page.getByText("Evento conectado", { exact: true }).waitFor();
+  await page.getByRole("cell", { name: "Evento conectado", exact: true }).waitFor();
   await page.getByRole("button", { name: "Gerenciar", exact: true }).click();
   await page.getByRole("tab", { name: "Modalidades e categorias" }).click();
   await page
@@ -822,6 +822,25 @@ try {
   await page.getByRole("table",{name:"Itens a adicionar"}).getByText("100 metros",{exact:true}).waitFor();
   assert.equal(tables.event_modalities.length,1);
   await page.getByRole("button",{name:"Descartar prévia",exact:true}).click();
+  const { headers: sportsHeaders, exampleRows: sportsExample } = await import("../src/eventSportsSpreadsheet.js");
+  const { createReportXlsx: createSportsWorkbook } = await import("../src/reports/exportXlsx.js");
+  const invalidSportsRow = [...sportsExample[1]];
+  invalidSportsRow[4] = "Revezamento";
+  const invalidSportsWorkbook = await createSportsWorkbook({
+    columns:sportsHeaders.map((label,key)=>({label,key})), rows:[{cells:invalidSportsRow}],
+  });
+  await page.getByLabel("Importar planilha Excel",{exact:true}).setInputFiles({
+    name:"modalidades-com-erro.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer:Buffer.from(await invalidSportsWorkbook.arrayBuffer()),
+  });
+  await page.getByRole("button",{name:"Corrigir linha 2",exact:true}).click();
+  const rowEditor = page.getByRole("dialog",{name:"Corrigir linha 2",exact:true});
+  await rowEditor.getByLabel("Participação",{exact:true}).fill("Individual");
+  await rowEditor.getByRole("button",{name:"Aplicar e validar",exact:true}).click();
+  await page.getByRole("heading",{name:"Prévia da importação",exact:true}).waitFor();
+  assert.equal(tables.event_modalities.length,1);
+  await page.getByRole("button",{name:"Descartar prévia",exact:true}).click();
+
 
   await page
     .getByRole("tab", { name: "Formulário e documentos", exact: true })
