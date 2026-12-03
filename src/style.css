@@ -463,3 +463,13 @@
 .manager-school-picker ul { max-height: 180px; overflow: auto; list-style: none; padding: 0; margin: 8px 0 0; }
 .manager-school-picker li + li { margin-top: 4px; }
 .manager-school-picker li button { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; }
+
+.sports-correction-dialog { width: min(600px, calc(100vw - 32px)); overflow-wrap: anywhere; }
+.sports-correction-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.sports-correction-fields label, .sports-correction-fields input { min-width: 0; width: 100%; }
+.sports-correction-dialog summary { padding: 8px 0; color: #28537d; }

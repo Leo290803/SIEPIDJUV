@@ -22,6 +22,21 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
   const issuePage = useLocalPagination(issues);
   const disabled = working || saving;
 
+  const currentIssue = issues.find(issue=>issue.line===editing?.line);
+  const primaryFields = currentIssue?.field === "Vagas por escola e mínimo da prova"
+    ? ["Vagas por escola","Mínimo da prova"]
+    : headers.includes(currentIssue?.field) ? [currentIssue.field] : headers;
+
+  function correctionField(label) {
+    const index = headers.indexOf(label);
+    return <label key={label}>{label}
+      <input value={editing.values[index]} onChange={event=>{
+        const value = event.target.value;
+        setEditing(current=>({...current,values:current.values.map((previous,i)=>i===index ? value : previous)}));
+      }}/>
+    </label>;
+  }
+
   async function download(rows, name, headings = headers) {
     setWorking(true);
     setError("");
@@ -142,18 +157,18 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
       )}>Baixar erros em Excel</button>
     </section>}
     {editing && <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sports-correction-title">
+      <div className="modal sports-correction-dialog" role="dialog" aria-modal="true" aria-labelledby="sports-correction-title">
         <h2 id="sports-correction-title">Corrigir linha {editing.line}</h2>
-        <p>{issues.find(issue=>issue.line===editing.line)?.message}</p>
+        <p>{[editing.values[0],editing.values[3],editing.values[11]].filter(Boolean).join(" · ")}</p>
+        <p className="info-box">{currentIssue?.message}</p>
         <form onSubmit={applyCorrection}>
-          <div className="form-row">
-            {headers.map((label,index)=><label key={label}>{label}
-              <input value={editing.values[index]} onChange={event=>{
-                const value = event.target.value;
-                setEditing(current=>({...current,values:current.values.map((previous,i)=>i===index ? value : previous)}));
-              }} />
-            </label>)}
-          </div>
+          <div className="sports-correction-fields">{primaryFields.map(correctionField)}</div>
+          {primaryFields.length < headers.length && <details>
+            <summary>Outros campos da linha</summary>
+            <div className="sports-correction-fields">
+              {headers.filter(label=>!primaryFields.includes(label)).map(correctionField)}
+            </div>
+          </details>}
           <div className="school-form-footer">
             <button type="button" className="secondary" onClick={()=>setEditing(null)}>Cancelar</button>
             <button type="submit" className="primary">Aplicar e validar</button>
