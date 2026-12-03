@@ -210,11 +210,9 @@ export default function EventAthleteForm({
       const removed = allCategories.filter(category => removedCategories.includes(category.id));
       const selected = allCategories.filter(category => categoryIds.includes(category.id));
       const added = selected.filter(category => !previous.some(prior => prior.modality === category.modality));
-      const listModalities = entries => new Intl.ListFormat("pt-BR").format(
-        [...new Set(entries.map(category => category.modality))],
-      );
-      const from = listModalities(removed);
-      const to = listModalities(added);
+      const modalityNames = entries => [...new Set(entries.map(category => category.modality))];
+      const from = modalityNames(removed);
+      const to = modalityNames(added);
       setConfirmation({ from, to, complete });
       confirmationDialog.current.showModal();
       return;
@@ -528,21 +526,27 @@ export default function EventAthleteForm({
         <dialog ref={confirmationDialog} className="modal delete-record-dialog"
           aria-labelledby={fieldId("switch-title")} aria-describedby={fieldId("switch-description")}
           onClose={() => setConfirmation(null)}>
-          <h2 id={fieldId("switch-title")}>{confirmation?.to ? "Confirmar troca de modalidade" : "Confirmar retirada de modalidade"}</h2>
+          <h2 id={fieldId("switch-title")}>{confirmation?.to.length ? "Confirmar troca de modalidade" : "Confirmar retirada de modalidade"}</h2>
           <p id={fieldId("switch-description")}>
-            O atleta será retirado das inscrições vinculadas às categorias desmarcadas
-            {confirmation?.from && <> de <strong>{confirmation.from}</strong></>}.
+            Ao salvar, o atleta será retirado das inscrições vinculadas às categorias desmarcadas.
           </p>
-          {confirmation?.to && <p className="info-box">
-            <span>Depois de salvar, vá a <strong>Minhas inscrições</strong> para incluir o atleta em <strong>{confirmation.to}</strong>.</span>
-          </p>}
+          {!!confirmation?.from.length && <div>
+            <strong>Retirada das inscrições</strong>
+            <ul>{confirmation.from.map(name => <li key={name}>{name}</li>)}</ul>
+          </div>}
+          {!!confirmation?.to.length && <div className="info-box">
+            <div>
+              Após salvar, inclua o atleta em <strong>Minhas inscrições</strong> nas novas modalidades.
+              <ul>{confirmation.to.map(name => <li key={name}>{name}</li>)}</ul>
+            </div>
+          </div>}
           <div className="school-form-footer">
             <button type="button" className="secondary" autoFocus onClick={() => confirmationDialog.current.close()}>Voltar</button>
             <button type="button" className="primary" disabled={!confirmation || busy} onClick={() => {
               const { complete } = confirmation;
               confirmationDialog.current.close();
               void save(complete);
-            }}>{confirmation?.to ? "Confirmar troca" : "Confirmar retirada"}</button>
+            }}>{confirmation?.to.length ? "Confirmar troca" : "Confirmar retirada"}</button>
           </div>
         </dialog>
       </div>
