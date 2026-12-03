@@ -10,6 +10,7 @@ import {
   hasBirthYearRange,
   birthYearFromDate,
 } from "./categoryEligibility.js";
+import { ruleDescription } from "./ruleCatalog.js";
 import { validateParticipation } from "./participationRules.js";
 import {
   storeDocuments,
@@ -57,6 +58,7 @@ export default function EventAthleteForm({
     [busy, setBusy] = useState(false),
     [birth, setBirth] = useState(athlete.birth || ""),
     [birthNotice, setBirthNotice] = useState(""),
+    [selectionNotice, setSelectionNotice] = useState(""),
     [gender, setGender] = useState(athlete.gender || "");
   const categories = (event.categories || []).filter(
     (c) => c.enabled !== false,
@@ -80,6 +82,7 @@ export default function EventAthleteForm({
   );
   const changeBirth = (value) => {
     setBirth(value);
+    setSelectionNotice("");
     setError("");
     const invalid = categoryIds.filter((id) => {
       const c = categories.find((row) => row.id === id);
@@ -92,9 +95,12 @@ export default function EventAthleteForm({
       );
     } else setBirthNotice("");
   };
-  const sportIssues = (values) => {
+  const selectionRules = (event.validationRules || []).filter(
+    (rule) => rule.enabled !== false && ["modalities", "athleteCategories"].includes(rule.kind),
+  );
+  const sportIssues = (values, selectedIds = categoryIds) => {
     const athleteId = athlete.id || "cadastro";
-    const entries = categoryIds.map((id) => ({
+    const entries = selectedIds.map((id) => ({
       id: "cadastro-" + id,
       eventId: event.id,
       categoryId: id,
@@ -122,12 +128,21 @@ export default function EventAthleteForm({
       ),
     ];
   };
-  const toggle = (id) =>
-    setCategoryIds(
-      categoryIds.includes(id)
-        ? categoryIds.filter((v) => v !== id)
-        : [...categoryIds, id],
-    );
+  const toggle = (id) => {
+    setSelectionNotice("");
+    if (categoryIds.includes(id)) {
+      setCategoryIds(categoryIds.filter((selectedId) => selectedId !== id));
+      return;
+    }
+
+    const nextIds = [...categoryIds, id];
+    const problems = sportIssues({ ...values, birth, gender }, nextIds);
+    if (problems.length) {
+      setSelectionNotice(problems.join(" "));
+      return;
+    }
+    setCategoryIds(nextIds);
+  };
   const selectFile = (doc,file,input) => {
     setError('');
     if(!file){setFiles({...files,[doc.id]:undefined});setFileErrors(current=>({...current,[doc.id]:''}));return;}
@@ -308,14 +323,13 @@ export default function EventAthleteForm({
           {connected && <PersonPhoto photo={athlete.photo} value={photoChange} onChange={setPhotoChange} disabled={busy} />}
           <label>Nome completo *<input {...attributes('name')} aria-label="Nome completo *" autoFocus name="name" required maxLength={150} disabled={busy} value={values.name||''} onChange={e=>changeValue('name',e.target.value)}/>{inline('name')}</label>
           <div className="form-row event-data-fields">{baseDataFields.filter(([key])=>required.data[key]&&required.data[key]!=='hidden').map(([key,label])=><label key={key}>{label}{required.data[key]==='required'?' *':' (opcional)'}
-            {key==='gender'?<select {...attributes(key)} aria-label={label+(required.data[key]==='required'?' *':' (opcional)')} required name={key} disabled={busy} value={gender} onChange={e=>{const value=e.target.value;setGender(value);setError('');setCategoryIds(ids=>ids.filter(id=>{const c=categories.find(c=>c.id===id);return !c?.gender||c.gender===value;}));}}><option value="">Selecione</option><option>Masculino</option><option>Feminino</option></select>:
+            {key==='gender'?<select {...attributes(key)} aria-label={label+(required.data[key]==='required'?' *':' (opcional)')} required name={key} disabled={busy} value={gender} onChange={e=>{const value=e.target.value;setGender(value);setError('');setSelectionNotice('');setCategoryIds(ids=>ids.filter(id=>{const c=categories.find(c=>c.id===id);return !c?.gender||c.gender===value;}));}}><option value="">Selecione</option><option>Masculino</option><option>Feminino</option></select>:
             <input {...attributes(key)} aria-label={label+(required.data[key]==='required'?' *':' (opcional)')} required={required.data[key]==='required'} disabled={busy} name={key} type={key==='birth'?'date':key==='email'?'email':key==='phone'?'tel':'text'} inputMode={key==='cpf'?'numeric':undefined} maxLength={key==='cpf'?14:200} value={key==='birth'?birth:values[key]||''} onChange={e=>key==='birth'?changeBirth(e.target.value):changeValue(key,e.target.value)} min={key==='birth'?'1900-01-01':undefined} max={key==='birth'?new Date().toISOString().slice(0,10):undefined}/>} {inline(key)}
           </label>)}</div>
           <h3>2. Modalidades e categorias deste evento</h3>
           <p className="form-note">
-            As opções são filtradas automaticamente pelo ano de nascimento.
-            Marque as participações pretendidas; vagas e provas serão
-            preenchidas nas inscrições.
+            Marque as categorias compatíveis com o nascimento e o sexo do atleta.
+            A escolha das provas é feita em Minhas inscrições.
           </p>
           <p className="form-note">
             {birthYearFromDate(birth) !== null
@@ -324,6 +338,13 @@ export default function EventAthleteForm({
                 ? "Preencha a data de nascimento para exibir as categorias com faixa de anos."
                 : "Este evento ainda não definiu faixas de anos nas categorias."}
           </p>
+          {selectionRules.map((rule) => (
+            <p className="form-note" key={rule.id || rule.kind}>{ruleDescription(rule)}</p>
+          ))}
+          {!selectionRules.length && (
+            <p className="form-note">A Secretaria ainda não definiu limites de modalidades ou categorias por atleta para este evento.</p>
+          )}
+          {selectionNotice && <p className="info-box" role="status">{selectionNotice}</p>}
           {birthNotice && (
             <p className="info-box" role="status">
               {birthNotice}
