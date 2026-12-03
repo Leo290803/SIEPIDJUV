@@ -3,7 +3,7 @@ import PersonPhoto from "./PersonPhoto.jsx";
 import FormIssues from "./FormIssues.jsx";
 import {eventFormIssues} from "./eventFormIssues.js";
 import {guardianFields,guardianPolicy,isMinorAt,guardianRelationships} from "./guardianRequirements.js";
-import React, { useState, useId, useEffect } from "react";
+import React, { useState, useId, useEffect, useRef } from "react";
 import { X, Check } from "lucide-react";
 import { requirementsFor, baseDataFields } from "./eventRequirements.js";
 import {
@@ -33,6 +33,8 @@ export default function EventAthleteForm({
   completeLabel="Concluir cadastro",
   registrationCorrection=false,
 }) {
+  const confirmationDialog = useRef(null);
+  const [confirmation, setConfirmation] = useState(null);
   const [photoChange, setPhotoChange] = useState(undefined);
   const prefix=useId();
   const [values,setValues]=useState(()=>({...athlete,...Object.fromEntries(baseDataFields.map(([key])=>[key,athlete.eventProfiles?.[String(event.id)]?.additionalData?.[key] ?? athlete[key] ?? ''])),...Object.fromEntries(guardianFields.map(([key])=>[key,athlete.eventProfiles?.[String(event.id)]?.additionalData?.[key] || '']))}));
@@ -184,13 +186,12 @@ export default function EventAthleteForm({
       setError("Não foi possível abrir o arquivo local.");
     }
   };
-  const save = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
     if (busy) return;
     const complete=e.nativeEvent.submitter?.value==='complete';
     setAttempted(complete?'complete':'draft');
     const blocking=issues.filter(issue=>complete||issue.blockingDraft);
-    const profileComplete=complete || (registrationCorrection && issues.length===0);
     if(blocking.length){
       setError('');
       if(complete)requestAnimationFrame(()=>{const summary=document.getElementById(fieldId('issues'));summary?.scrollIntoView({block:'start',behavior:'auto'});summary?.focus({preventScroll:true});});
@@ -214,14 +215,15 @@ export default function EventAthleteForm({
       );
       const from = listModalities(removed);
       const to = listModalities(added);
-      const affected = from ? ` de ${from}` : " das categorias removidas";
-      const message = [
-        to && from ? `Você está trocando ${from} por ${to}.\n\n` : "",
-        `Ao salvar, o atleta será retirado das inscrições${affected} vinculadas às categorias desmarcadas.`,
-        to ? `\n\nDepois, vá a Minhas inscrições para incluir o atleta em ${to}.` : "",
-      ].join("");
-      if (!window.confirm(message)) return;
+      setConfirmation({ from, to, complete });
+      confirmationDialog.current.showModal();
+      return;
     }
+    void save(complete);
+  };
+  const save = async (complete) => {
+    if (busy) return;
+    const profileComplete = complete || (registrationCorrection && issues.length === 0);
     const values={...liveValues,name:String(liveValues.name||'').trim(),cpf:String(liveValues.cpf||'').replace(/\D/g,'')};
     const personValues={...values};
     for(const [key] of guardianFields)delete personValues[key];
@@ -346,7 +348,7 @@ export default function EventAthleteForm({
             deste formulário.
           </div>
         </div>
-        <form onSubmit={save} noValidate>
+        <form onSubmit={submit} noValidate>
           {correctionNotice && <p className="participation-issues" role="status">{correctionNotice}</p>}
           {attempted==='complete'&&issues.length>0&&<FormIssues id={fieldId('issues')} issues={issues} onGo={goTo} disabled={busy}/>}
           <h3>1. Dados do atleta</h3>
@@ -523,6 +525,26 @@ export default function EventAthleteForm({
             </button>
           </div>
         </form>
+        <dialog ref={confirmationDialog} className="modal delete-record-dialog"
+          aria-labelledby={fieldId("switch-title")} aria-describedby={fieldId("switch-description")}
+          onClose={() => setConfirmation(null)}>
+          <h2 id={fieldId("switch-title")}>{confirmation?.to ? "Confirmar troca de modalidade" : "Confirmar retirada de modalidade"}</h2>
+          <p id={fieldId("switch-description")}>
+            O atleta será retirado das inscrições vinculadas às categorias desmarcadas
+            {confirmation?.from && <> de <strong>{confirmation.from}</strong></>}.
+          </p>
+          {confirmation?.to && <p className="info-box">
+            <span>Depois de salvar, vá a <strong>Minhas inscrições</strong> para incluir o atleta em <strong>{confirmation.to}</strong>.</span>
+          </p>}
+          <div className="school-form-footer">
+            <button type="button" className="secondary" autoFocus onClick={() => confirmationDialog.current.close()}>Voltar</button>
+            <button type="button" className="primary" disabled={!confirmation || busy} onClick={() => {
+              const { complete } = confirmation;
+              confirmationDialog.current.close();
+              void save(complete);
+            }}>{confirmation?.to ? "Confirmar troca" : "Confirmar retirada"}</button>
+          </div>
+        </dialog>
       </div>
     </div>
   );
