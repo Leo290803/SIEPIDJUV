@@ -1,3 +1,4 @@
+import { athleteCategoryOptions, sameAgeDivision, withoutMixedSuffix } from "./mixedProofs.js";
 import PersonPhoto from "./PersonPhoto.jsx";
 import FormIssues from "./FormIssues.jsx";
 import {eventFormIssues} from "./eventFormIssues.js";
@@ -51,7 +52,8 @@ export default function EventAthleteForm({
   const profile = athlete.eventProfiles?.[String(event.id)] || {};
   const source = requirementsFor(event);
   const required = { ...source, data: { ...source.data } };
-  const [categoryIds, setCategoryIds] = useState(profile.categoryIds || []),
+  const categories = (event.categories || []).filter((c) => c.enabled !== false);
+  const [selectedCategoryIds, setCategoryIds] = useState(profile.categoryIds || []),
     [files, setFiles] = useState({}),
     [removed, setRemoved] = useState([]),
     [error, setError] = useState(""),
@@ -60,9 +62,12 @@ export default function EventAthleteForm({
     [birthNotice, setBirthNotice] = useState(""),
     [selectionNotice, setSelectionNotice] = useState(""),
     [gender, setGender] = useState(athlete.gender || "");
-  const categories = (event.categories || []).filter(
-    (c) => c.enabled !== false,
-  );
+  const categoryOptions = athleteCategoryOptions(categories, gender);
+  const categoryIds = [...new Set(selectedCategoryIds.map(id => {
+    const category = categories.find(c => c.id === id);
+    if (!category || categoryOptions.includes(category)) return id;
+    return categoryOptions.find(c => c.gender === gender && sameAgeDivision(c, category))?.id ?? id;
+  }))];
   required.documents = source.documents.filter(
     (d) => !d.categoryId || categoryIds.includes(d.categoryId),
   );
@@ -77,7 +82,7 @@ export default function EventAthleteForm({
   )
     required.data.birth = "required";
   if (categories.some(hasBirthYearRange)) required.data.birth = "required";
-  const eligibleCategories = categories.filter(
+  const eligibleCategories = categoryOptions.filter(
     (c) => categoryAcceptsBirth(c, birth) && (!c.gender || c.gender === gender),
   );
   const changeBirth = (value) => {
@@ -323,7 +328,7 @@ export default function EventAthleteForm({
           {connected && <PersonPhoto photo={athlete.photo} value={photoChange} onChange={setPhotoChange} disabled={busy} />}
           <label>Nome completo *<input {...attributes('name')} aria-label="Nome completo *" autoFocus name="name" required maxLength={150} disabled={busy} value={values.name||''} onChange={e=>changeValue('name',e.target.value)}/>{inline('name')}</label>
           <div className="form-row event-data-fields">{baseDataFields.filter(([key])=>required.data[key]&&required.data[key]!=='hidden').map(([key,label])=><label key={key}>{label}{required.data[key]==='required'?' *':' (opcional)'}
-            {key==='gender'?<select {...attributes(key)} aria-label={label+(required.data[key]==='required'?' *':' (opcional)')} required name={key} disabled={busy} value={gender} onChange={e=>{const value=e.target.value;setGender(value);setError('');setSelectionNotice('');setCategoryIds(ids=>ids.filter(id=>{const c=categories.find(c=>c.id===id);return !c?.gender||c.gender===value;}));}}><option value="">Selecione</option><option>Masculino</option><option>Feminino</option></select>:
+            {key==='gender'?<select {...attributes(key)} aria-label={label+(required.data[key]==='required'?' *':' (opcional)')} required name={key} disabled={busy} value={gender} onChange={e=>{const value=e.target.value;setGender(value);setError('');setSelectionNotice('');setCategoryIds(categoryIds.filter(id=>{const c=categories.find(c=>c.id===id);return !c?.gender||c.gender===value;}));}}><option value="">Selecione</option><option>Masculino</option><option>Feminino</option></select>:
             <input {...attributes(key)} aria-label={label+(required.data[key]==='required'?' *':' (opcional)')} required={required.data[key]==='required'} disabled={busy} name={key} type={key==='birth'?'date':key==='email'?'email':key==='phone'?'tel':'text'} inputMode={key==='cpf'?'numeric':undefined} maxLength={key==='cpf'?14:200} value={key==='birth'?birth:values[key]||''} onChange={e=>key==='birth'?changeBirth(e.target.value):changeValue(key,e.target.value)} min={key==='birth'?'1900-01-01':undefined} max={key==='birth'?new Date().toISOString().slice(0,10):undefined}/>} {inline(key)}
           </label>)}</div>
           <h3>2. Modalidades e categorias deste evento</h3>
@@ -359,7 +364,7 @@ export default function EventAthleteForm({
                   onChange={() => toggle(c.id)}
                 />
                 <span>
-                  {c.modality} · {c.name}
+                  {c.modality} · {withoutMixedSuffix(c.name)}{withoutMixedSuffix(c.name) !== c.name && gender ? ` · ${gender}` : ""}
                   {hasBirthYearRange(c) && (
                     <small className="field-help">
                       Nascidos de {c.birthYearStart} a {c.birthYearEnd}

@@ -4,8 +4,9 @@ import { modalityKey } from "./participationRules.js";
 export const headers = ["Modalidade", "Classificação", "Modalidade disponível", "Categoria",
   "Participação", "Sexo da categoria", "Ano inicial", "Ano final", "Mínimo", "Máximo",
   "Categoria disponível", "Prova", "Tipo da prova", "Sexo da prova", "Vagas por escola",
-  "Mínimo da prova", "Prova disponível"];
+  "Mínimo da prova", "Prova disponível", "Mínimo do feminino", "Mínimo do masculino"];
 
+const legacyHeaderLength = headers.length - 2;
 const yesNo = enabled => enabled === false ? "Não" : "Sim";
 
 export function sportsRows(event) {
@@ -16,6 +17,7 @@ export function sportsRows(event) {
         category?.type, category?.gender, category?.birthYearStart, category?.birthYearEnd,
         category?.min, category?.max, category && yesNo(category.enabled), proof?.name,
         proof?.type, proof?.gender, proof?.slotsPerSchool, proof?.minAthletes, proof && yesNo(proof.enabled),
+        proof?.minFemale, proof?.minMale,
       ]),
     ),
   );
@@ -43,7 +45,7 @@ function integer(value, min, max = 2147483647, fallback = null) {
 }
 
 export function parseSportsRows([header, ...rows]) {
-  if (!header || header.length !== headers.length || headers.some((name, i) => modalityKey(header[i]) !== modalityKey(name))) {
+  if (!header || ![legacyHeaderLength, headers.length].includes(header.length) || header.some((name, i) => modalityKey(name) !== modalityKey(headers[i]))) {
     throw Error("As colunas não correspondem ao modelo. Baixe o modelo e mantenha o cabeçalho.");
   }
   if (rows.length > 3000) throw Error("Use até 3.000 linhas por planilha.");
@@ -72,7 +74,7 @@ export function parseSportsRows([header, ...rows]) {
     };
     try {
       const [name, classification, available, category, participation, gender, start, end, minimum, maximum,
-        categoryAvailable, proof, proofType, proofGender, slots, proofMinimum, proofAvailable] = values;
+        categoryAvailable, proof, proofType, proofGender, slots, proofMinimum, proofAvailable, female, male] = values;
       if (!name || name.length > 80 || category?.length > 80 || proof?.length > 100) throw Error("Confira os nomes da modalidade, categoria e prova.");
       const enabled = value => choice(value, ["Sim", "Não"], "Sim") === "Sim";
       const sex = value => {
@@ -105,8 +107,14 @@ export function parseSportsRows([header, ...rows]) {
         found = `${slotsPerSchool} vagas, mínimo ${minAthletes}`;
         throw Error("O mínimo da prova não pode exceder as vagas.");
       }
+      const minFemale = check("Mínimo do feminino", female, () => integer(female, 0));
+      const minMale = check("Mínimo do masculino", male, () => integer(male, 0));
+      if ((minFemale !== null || minMale !== null) &&
+        (division.fields.gender || sex(proofGender) || slotsPerSchool === null || (minFemale ?? 0) + (minMale ?? 0) > slotsPerSchool)) {
+        throw Error("Informe mínimos por sexo apenas em provas mistas e confira as vagas.");
+      }
       add(division.children, {name:proof,type:check("Tipo da prova", proofType, ()=>choice(proofType, ["Individual","Revezamento"])),gender:check("Sexo da prova", proofGender, ()=>sex(proofGender)),
-        slotsPerSchool,minAthletes,enabled:enabled(proofAvailable)});
+        slotsPerSchool,minAthletes,minFemale,minMale,enabled:enabled(proofAvailable)});
     } catch (error) {
       issues.push({line:index + 2, field, found, message:error.message});
     }

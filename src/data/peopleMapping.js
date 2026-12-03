@@ -118,6 +118,7 @@ export function issueMessages(issues, event) {
   const labels = {
     athlete_required: "Selecione ao menos um atleta.",
     category_roster: "Confira o mínimo e o máximo de atletas da categoria.",
+    mixed_composition: "Complete o mínimo de atletas do feminino e do masculino definido para a prova mista.",
     proof_minimum: "Complete o mínimo de atletas da prova.",
     proof_required: "Selecione uma prova.",
     proof_capacity_required:

@@ -1,3 +1,4 @@
+import { isMixedProof, sameAgeDivision, withoutMixedSuffix } from "./mixedProofs.js";
 import SchoolStaffEnrollments from "./SchoolStaffEnrollments.jsx";
 import EventAthleteForm from "./EventAthleteForm.jsx";
 import RegistrationReview from "./RegistrationReview.jsx";
@@ -41,7 +42,7 @@ export function RegistrationEditor({
   const fixedCategory = fixedModality && initialCategory?.modalityId === fixedModality.id && initialCategory.enabled !== false
     ? initialCategory : undefined;
   const [selectedModalityId,setSelectedModalityId] = useState(fixedModality?.id || "");
-  const [categoryId, setCategoryId] = useState(registration?.category_id || fixedCategory?.id || ""),
+  const [baseCategoryId, setCategoryId] = useState(registration?.category_id || fixedCategory?.id || ""),
     [proofId, setProofId] = useState(registration?.proof_id || ""),
     [slots, setSlots] = useState(() =>
       Object.fromEntries(
@@ -65,9 +66,20 @@ export function RegistrationEditor({
   useEffect(()=>{
     if(schoolWorkflow && (issues.length || error))requestAnimationFrame(()=>{schoolIssues.current?.scrollIntoView({block:'center',behavior:'auto'});schoolIssues.current?.focus({preventScroll:true});});
   },[schoolWorkflow,issues,error]);
-  const category = event.categories.find((c) => c.id === categoryId),
-    proof = category?.proofs?.find((p) => p.id === proofId);
-  const selectableCategories = event.categories.filter(item => item.enabled !== false || item.id === categoryId);
+  const baseCategory = event.categories.find(c => c.id === baseCategoryId);
+  const selectableCategories = event.categories.filter(item => item.enabled !== false || item.id === baseCategoryId);
+  const proofChoices = (baseCategory?.proofs || []).map(proof => ({ proof, category: baseCategory }));
+  if (newSchoolEntry && baseCategory?.gender && proofChoices.length) {
+    for (const sibling of selectableCategories.filter(c => !c.gender && sameAgeDivision(c, baseCategory))) {
+      proofChoices.push(...(sibling.proofs || []).filter(p => p.enabled !== false && isMixedProof(sibling, p))
+        .map(proof => ({ proof, category: sibling })));
+    }
+  }
+  const selectedProof = proofChoices.find(({ proof }) => proof.id === proofId);
+  const category = selectedProof?.category || baseCategory;
+  const categoryId = category?.id || "";
+  const proof = selectedProof?.proof;
+  const mixed = isMixedProof(category, proof);
   const selectableModalities = (event.modalities || []).filter(item =>
     item.enabled !== false && selectableCategories.some(category => category.modalityId === item.id));
   const selectedModality = fixedModality || selectableModalities.find(item=>item.id===selectedModalityId);
@@ -99,7 +111,7 @@ export function RegistrationEditor({
     setError("");
     setEligible([]);
     setOpening(null);
-    if (!categoryId || ((category?.proofs || []).length && !proofId)) {
+    if (!categoryId || (proofChoices.length && !proofId)) {
       setLoading(false);
       return;
     }
@@ -120,9 +132,9 @@ export function RegistrationEditor({
       if(!controller.signal.aborted)setLoading(false);
     });
     return ()=>controller.abort();
-  }, [api,event.id,school.id,categoryId,proofId,currentId,newSchoolEntry,category?.proofs?.length]);
+  }, [api,event.id,school.id,categoryId,proofId,currentId,newSchoolEntry,proofChoices.length]);
   const checkingOpening = newSchoolEntry && !currentId && !opening;
-  const cannotSave = !categoryId || (category?.proofs?.length > 0 && !proofId) || loading || checkingOpening || opening?.blocked;
+  const cannotSave = !categoryId || (proofChoices.length > 0 && !proofId) || loading || checkingOpening || opening?.blocked;
   const selectedAthletes = Object.values(slots).filter(Boolean);
   const stepNames = ["Modalidade e categoria", "Atletas", "Revisão"];
   const stepHelp = [
@@ -213,14 +225,18 @@ export function RegistrationEditor({
             </label>}
             {!fixedCategory && (!newSchoolEntry || selectedModality) && <label>
               {newSchoolEntry ? "Categoria *" : "Modalidade e categoria *"}
-              <select aria-label={newSchoolEntry ? "Categoria *" : "Modalidade e categoria *"} required value={categoryId} disabled={!!currentId} onChange={e=>chooseCategory(e.target.value)}>
+              <select aria-label={newSchoolEntry ? "Categoria *" : "Modalidade e categoria *"} required value={baseCategoryId} disabled={!!currentId} onChange={e=>chooseCategory(e.target.value)}>
                 <option value="">Selecione</option>
-                {selectableCategories.filter(item=>!newSchoolEntry||item.modalityId===selectedModality?.id).map(item=>(
-                  <option key={item.id} value={item.id}>{newSchoolEntry ? item.name : `${item.modality} · ${item.name}`}</option>
+                {selectableCategories.filter(item=>!newSchoolEntry||item.modalityId===selectedModality?.id).filter(item =>
+                  !newSchoolEntry || item.gender || !item.proofs?.length ||
+                  !item.proofs.every(p => isMixedProof(item, p)) ||
+                  !selectableCategories.some(other => other.gender && other.proofs?.length && sameAgeDivision(item, other))
+                ).map(item=>(
+                  <option key={item.id} value={item.id}>{newSchoolEntry ? withoutMixedSuffix(item.name) + (!item.gender && item.proofs?.some(p => isMixedProof(item, p)) ? " · Provas mistas" : "") : `${item.modality} · ${item.name}`}</option>
                 ))}
               </select>
             </label>}
-            {category?.proofs?.length > 0 && (
+            {proofChoices.length > 0 && (
               <label>
                 Prova *
                 <select
@@ -236,11 +252,11 @@ export function RegistrationEditor({
                   }}
                 >
                   <option value="">Selecione</option>
-                  {category.proofs
-                    .filter((p) => p.enabled !== false || p.id === proofId)
-                    .map((p) => (
+                  {proofChoices
+                    .filter(({ proof }) => proof.enabled !== false || proof.id === proofId)
+                    .map(({ proof: p, category: c }) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} · {p.type}
+                        {p.name} · {p.type}{isMixedProof(c, p) ? " · Mista" : ""}
                       </option>
                     ))}
                 </select>
@@ -261,10 +277,14 @@ export function RegistrationEditor({
             </p>}
             </div>
             <div className="registration-step-fields" hidden={schoolWorkflow && step !== 1}>
-            {category && (!category.proofs.length || proofId) && !checkingOpening && !opening?.blocked && (
+            {category && (!proofChoices.length || proofId) && !checkingOpening && !opening?.blocked && (
               <>
                 {!schoolWorkflow && <h3>Atletas da escola</h3>}
                 {loading && <p role="status">Consultando atletas elegíveis…</p>}
+                {mixed && <p className="form-note">Prova mista. Atletas do feminino e do masculino podem participar.
+                  {proof.minFemale != null && ` Feminino: mínimo de ${proof.minFemale}.`}
+                  {proof.minMale != null && ` Masculino: mínimo de ${proof.minMale}.`}
+                </p>}
                 {!n && (
                   <p className="school-error">
                     A secretaria precisa configurar as vagas da prova antes de
@@ -333,7 +353,7 @@ export function RegistrationEditor({
                               key={a.participation_id}
                               value={a.participation_id}
                             >
-                              {a.full_name}
+                              {a.full_name}{mixed && a.gender ? ` · ${a.gender}` : ""}
                             </option>
                           ))}
                         </select>
@@ -848,7 +868,7 @@ export default function ConnectedRegistrations({
                     </td>}
                     <td>
                       {!selectedCategory && [!modality && category?.modality,category?.name].filter(Boolean).join(" · ")}
-                      {proof ? <div>{proof.name}</div> : selectedCategory && "Sem prova específica"}
+                      {proof ? <div>{proof.name}{isMixedProof(category, proof) ? " · Mista" : ""}</div> : selectedCategory && "Sem prova específica"}
                     </td>
                     <td>{roster.length}</td>
                     <td>

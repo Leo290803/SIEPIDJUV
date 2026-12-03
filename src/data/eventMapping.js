@@ -38,6 +38,8 @@ export function fromEvent(row, config = {}) {
         enabled: p.enabled,
         slotsPerSchool: p.slots_per_school,
         minAthletes: p.min_athletes,
+        minFemale: p.min_female,
+        minMale: p.min_male,
         gender: p.gender,
       })),
   }));
@@ -125,6 +127,8 @@ export function sectionPayload(
           kind: p.type === "Revezamento" ? "relay" : "individual",
           slots_per_school: p.slotsPerSchool ?? null,
           min_athletes: p.minAthletes ?? null,
+          min_female: p.minFemale ?? null,
+          min_male: p.minMale ?? null,
           gender: p.gender || null,
           enabled: p.enabled !== false,
         })),
