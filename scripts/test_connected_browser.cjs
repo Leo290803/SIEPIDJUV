@@ -1714,7 +1714,11 @@ try {
   await page.getByLabel("CPF *",{exact:true}).fill("11144477735");
   await page.getByLabel("Data de nascimento *",{exact:true}).fill("1990-01-01");
   await page.locator('select[name="gender"]').selectOption("Masculino");
-  await page.locator('select[name="schoolId"]').selectOption(tables.schools[0].id);
+  await page.locator(".manager-school-picker summary").click();
+  await page.getByLabel("Pesquisar escola",{exact:true}).fill("sem escola correspondente");
+  await page.getByText("Nenhuma escola encontrada.",{exact:true}).waitFor();
+  await page.getByLabel("Pesquisar escola",{exact:true}).fill(tables.schools[0].name);
+  await page.locator(".manager-school-picker").getByRole("button",{name:new RegExp(tables.schools[0].name,"i")}).click();
   await page.getByLabel("Cargo ou função *",{exact:true}).fill("Diretor");
   await page.getByLabel("Foto de identificação",{exact:true}).setInputFiles({name:"responsavel.png",mimeType:"image/png",buffer:portrait});
   await page.getByRole("img",{name:"Prévia da foto de identificação"}).waitFor();

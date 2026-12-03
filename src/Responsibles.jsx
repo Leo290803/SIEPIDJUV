@@ -30,6 +30,54 @@ export function readResponsibles() {
     return initialResponsibles;
   }
 }
+const normalize = (s) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+function SchoolPicker({ schools, initialId }) {
+  const [selectedId, setSelectedId] = useState(initialId || "");
+  const [query, setQuery] = useState("");
+  const picker = React.useRef(null);
+  const search = React.useRef(null);
+  const available = schools.filter(school => !school.archived || school.id === initialId);
+  const selected = available.find(school => school.id === selectedId);
+  const matches = available.filter(school =>
+    normalize([school.name, school.city, school.inep].filter(Boolean).join(" ")).includes(normalize(query.trim())),
+  );
+  const label = school => [school.name, school.city].filter(Boolean).join(" — ");
+
+  return <div className="manager-school-picker">
+    <input type="hidden" name="schoolId" value={selected?.id || ""} />
+    <details ref={picker} onToggle={event => {
+      if (event.currentTarget.open) search.current.focus();
+    }} onKeyDown={event => {
+      if (event.key === "Escape" && picker.current.open) {
+        event.preventDefault();
+        picker.current.open = false;
+        picker.current.querySelector("summary").focus();
+      }
+    }}>
+      <summary><strong>Escola *</strong><span>{selected ? label(selected) : "Selecione uma escola"}</span></summary>
+      <label>Pesquisar escola
+        <input ref={search} type="search" value={query} placeholder="Nome, município ou INEP"
+          onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{
+            if (event.key === "Enter") event.preventDefault();
+          }} />
+      </label>
+      {matches.length ? <ul>{matches.map(school=><li key={school.id}>
+        <button type="button" className="secondary" aria-pressed={selectedId === school.id} onClick={()=>{
+          setSelectedId(school.id);
+          setQuery("");
+          picker.current.open = false;
+          picker.current.querySelector("summary").focus();
+        }}>{label(school)}</button>
+      </li>)}</ul> : <p role="status">Nenhuma escola encontrada.</p>}
+    </details>
+  </div>;
+}
+
 export default function Responsibles({
   remote,
   records,
@@ -95,11 +143,6 @@ export default function Responsibles({
       return false;
     }
   };
-  const normalize = (s) =>
-    s
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
   const schoolName = (r) =>
     schools.find((s) => s.id === r.schoolId)?.name || r.school;
   const save = async (e) => {
@@ -433,40 +476,7 @@ export default function Responsibles({
                 />
               </label>
               <PersonIdentityFields person={form} />
-              <label>
-                Pesquisar escola
-                <input
-                  type="search"
-                  placeholder="Nome ou município"
-                  onChange={(e) => {
-                    const select = e.currentTarget.form.elements.schoolId;
-                    const q = normalize(e.target.value);
-                    for (const option of select.options) {
-                      option.hidden =
-                        !!option.value && !normalize(option.text).includes(q);
-                    }
-                  }}
-                />
-              </label>
-              <label>
-                Escola *
-                <select
-                  name="schoolId"
-                  required
-                  defaultValue={form.schoolId || ""}
-                >
-                  <option value="" disabled>
-                    Selecione uma escola
-                  </option>
-                  {schools
-                    .filter((s) => !s.archived || s.id === form.schoolId)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} — {s.city}
-                      </option>
-                    ))}
-                </select>
-              </label>
+              <SchoolPicker key={form.id || "new"} schools={schools} initialId={form.schoolId} />
               {!schools.some((s) => !s.archived) && (
                 <p className="school-error">
                   Cadastre uma escola antes de continuar.
