@@ -75,7 +75,10 @@ export function parseSportsRows([header, ...rows]) {
         categoryAvailable, proof, proofType, proofGender, slots, proofMinimum, proofAvailable] = values;
       if (!name || name.length > 80 || category?.length > 80 || proof?.length > 100) throw Error("Confira os nomes da modalidade, categoria e prova.");
       const enabled = value => choice(value, ["Sim", "Não"], "Sim") === "Sim";
-      const sex = value => choice(value, ["Feminino", "Masculino"], null);
+      const sex = value => {
+        const selected = choice(value, ["Feminino", "Masculino", "Misto"], null);
+        return selected === "Misto" ? null : selected;
+      };
       const group = add(groups, {name, classification:check("Classificação", classification, ()=>choice(classification, ["Individual", "Coletiva"])), enabled:enabled(available)}, new Map());
       if (!category) {
         if (values.slice(4).some(Boolean)) throw Error("Informe a categoria para preencher os campos seguintes.");

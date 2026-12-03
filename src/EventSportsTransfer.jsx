@@ -138,7 +138,7 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
       <button type="button" className="secondary" disabled={disabled || !currentRows.length}
         onClick={()=>download(currentRows,"modalidades-do-evento.xlsx")}><Download size={16}/> Exportar modalidades</button>
     </div>
-    <p>Substitua os exemplos do modelo pelos seus dados. Use uma linha por prova e repita os dados da categoria. Se não houver prova, deixe as colunas de prova em branco.</p>
+    <p>Substitua os exemplos do modelo pelos seus dados. Use uma linha por prova e repita os dados da categoria. Se não houver prova, deixe as colunas de prova em branco. Use Misto para permitir atletas dos dois sexos na categoria ou na prova.</p>
     <label>Importar planilha Excel
       <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         disabled={disabled} onChange={e=>{const file=e.target.files[0];e.target.value="";read(file);}}/>

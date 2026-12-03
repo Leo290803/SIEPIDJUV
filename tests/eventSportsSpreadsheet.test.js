@@ -28,12 +28,21 @@ test("importação reúne erros de linhas diferentes e mostra os valores encontr
   const relay = [...exampleRows[1]];
   relay[4] = "Revezamento";
   const mixed = [...exampleRows[1]];
-  mixed[5] = "Misto";
+  mixed[5] = "Inválido";
   assert.throws(()=>parseSportsRows([headers,relay,mixed]), error => {
     assert.deepEqual(error.issues.map(({line,field,found})=>({line,field,found})),[
       {line:2,field:"Participação",found:"Revezamento"},
-      {line:3,field:"Sexo da categoria",found:"Misto"},
+      {line:3,field:"Sexo da categoria",found:"Inválido"},
     ]);
     return true;
   });
+});
+
+test("Misto aceita ambos os sexos na categoria e na prova", () => {
+  const row = [...exampleRows[1]];
+  row[5] = "Misto";
+  row[13] = "Misto";
+  const {event} = planSportsImport({},parseSportsRows([headers,row]));
+  assert.equal(event.categories[0].gender,null);
+  assert.equal(event.categories[0].proofs[0].gender,null);
 });
