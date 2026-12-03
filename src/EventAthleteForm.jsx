@@ -203,9 +203,25 @@ export default function EventAthleteForm({
       return !prior || prior.gender || !categories.some(category =>
         categoryIds.includes(category.id) && category.gender === gender && sameAgeDivision(prior, category));
     });
-    if (connected && removedCategories.length && !window.confirm(
-      "Salvar a troca? O atleta será retirado das inscrições das categorias removidas. Para participar da nova modalidade, inclua o atleta em Minhas inscrições."
-    )) return;
+    if (connected && removedCategories.length) {
+      const allCategories = event.categories || [];
+      const previous = allCategories.filter(category => (profile.categoryIds || []).includes(category.id));
+      const removed = allCategories.filter(category => removedCategories.includes(category.id));
+      const selected = allCategories.filter(category => categoryIds.includes(category.id));
+      const added = selected.filter(category => !previous.some(prior => prior.modality === category.modality));
+      const listModalities = entries => new Intl.ListFormat("pt-BR").format(
+        [...new Set(entries.map(category => category.modality))],
+      );
+      const from = listModalities(removed);
+      const to = listModalities(added);
+      const affected = from ? ` de ${from}` : " das categorias removidas";
+      const message = [
+        to && from ? `Você está trocando ${from} por ${to}.\n\n` : "",
+        `Ao salvar, o atleta será retirado das inscrições${affected} vinculadas às categorias desmarcadas.`,
+        to ? `\n\nDepois, vá a Minhas inscrições para incluir o atleta em ${to}.` : "",
+      ].join("");
+      if (!window.confirm(message)) return;
+    }
     const values={...liveValues,name:String(liveValues.name||'').trim(),cpf:String(liveValues.cpf||'').replace(/\D/g,'')};
     const personValues={...values};
     for(const [key] of guardianFields)delete personValues[key];
