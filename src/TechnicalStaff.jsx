@@ -39,6 +39,7 @@ export function readStaff() {
 }
 export default function TechnicalStaff({
   remote,
+  eventFunctions = [],
   conferenceApi,
   tenant,
   event,
@@ -395,7 +396,7 @@ export default function TechnicalStaff({
                     <option value="" disabled>
                       Selecione a função
                     </option>
-                    {functions.map((f) => (
+                    {[...new Set([...functions, ...eventFunctions, editing.position].filter(Boolean))].map((f) => (
                       <option key={f}>{f}</option>
                     ))}
                   </select>

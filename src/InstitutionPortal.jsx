@@ -804,6 +804,7 @@ export default function InstitutionPortal({
                   {page === "Comissão técnica" && (
                     <TechnicalStaff
                       remote={remote}
+                      eventFunctions={schoolArea && activeEvent ? activeEvent.staffFunctions : events.flatMap(event=>event.staffFunctions || [])}
                       conferenceApi={schoolArea ? api : undefined}
                       tenant={tenant}
                       event={schoolArea ? activeEvent : undefined}

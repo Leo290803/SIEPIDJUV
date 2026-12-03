@@ -1,3 +1,4 @@
+import { modalityKey } from "./participationRules.js";
 import React, { useState } from "react";
 import EventRequirements from "./EventRequirements.jsx";
 import EventSportsTransfer from "./EventSportsTransfer.jsx";
@@ -18,6 +19,26 @@ const roles = [
 function Functions({ event, onSave }) {
   const [selected, setSelected] = useState(event.staffFunctions || roles),
     [error, setError] = useState("");
+  const [name, setName] = useState("");
+  const [added, setAdded] = useState([]);
+  const available = [...new Set([...roles, ...(event._staffRoles || []).map(role=>role.name),
+    ...(event.staffFunctions || []), ...added])];
+
+  function addRole() {
+    const value = name.trim();
+    if (!value || value.length > 80) {
+      setError("Informe um nome de função com até 80 caracteres.");
+      return;
+    }
+    if (available.some(role=>modalityKey(role)===modalityKey(value))) {
+      setError("Essa função já está na lista. Marque a caixa para habilitá-la.");
+      return;
+    }
+    setAdded(current=>[...current,value]);
+    setSelected(current=>[...current,value]);
+    setName("");
+    setError("");
+  }
   return (
     <form
       onSubmit={async (e) => {
@@ -35,7 +56,7 @@ function Functions({ event, onSave }) {
         inscrições.
       </p>
       <fieldset className="selection-grid">
-        {roles.map((r) => (
+        {available.map((r) => (
           <label className="checkbox" key={r}>
             <input
               type="checkbox"
@@ -52,6 +73,15 @@ function Functions({ event, onSave }) {
           </label>
         ))}
       </fieldset>
+      <div className="form-row event-role-add">
+        <label>Nome da nova função
+          <input value={name} maxLength={80} placeholder="Ex.: Chefe de delegação"
+            onChange={e=>setName(e.target.value)} onKeyDown={e=>{
+              if (e.key === "Enter") { e.preventDefault(); addRole(); }
+            }}/>
+        </label>
+        <button type="button" className="secondary" onClick={addRole}>Adicionar função</button>
+      </div>
       {error && (
         <p className="school-error" role="alert">
           {error}

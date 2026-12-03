@@ -473,3 +473,5 @@
 }
 .sports-correction-fields label, .sports-correction-fields input { min-width: 0; width: 100%; }
 .sports-correction-dialog summary { padding: 8px 0; color: #28537d; }
+
+.event-role-add { margin: 12px 0; align-items: end; flex-wrap: wrap; }
