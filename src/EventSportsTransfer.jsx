@@ -65,9 +65,14 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
     try {
       setSheet({name:next.name, groups:parseSportsRows(next.rows)});
       page.pagination.onPage(0);
+      return [];
     } catch (failure) {
-      if (failure.issues) setIssues(failure.issues);
-      else setError(failure.message);
+      if (failure.issues) {
+        setIssues(failure.issues);
+        return failure.issues;
+      }
+      setError(failure.message);
+      return null;
     }
   }
 
@@ -75,8 +80,11 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
     event.preventDefault();
     const rows = [...workbook.rows];
     rows[editing.line - 1] = editing.values.map(value=>value.trim());
+    setMessage("");
+    const remaining = validateWorkbook({...workbook, rows});
+    if (remaining?.some(issue=>issue.line===editing.line)) return;
     setEditing(null);
-    validateWorkbook({...workbook, rows});
+    if (remaining) setMessage(`Linha ${editing.line} corrigida.`);
   }
 
   async function read(file) {
@@ -160,7 +168,7 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
       <div className="modal sports-correction-dialog" role="dialog" aria-modal="true" aria-labelledby="sports-correction-title">
         <h2 id="sports-correction-title">Corrigir linha {editing.line}</h2>
         <p>{[editing.values[0],editing.values[3],editing.values[11]].filter(Boolean).join(" · ")}</p>
-        <p className="info-box">{currentIssue?.message}</p>
+        <p className="info-box" role="status">{currentIssue?.field && <strong>{currentIssue.field} · </strong>}{currentIssue?.message}</p>
         <form onSubmit={applyCorrection}>
           <div className="sports-correction-fields">{primaryFields.map(correctionField)}</div>
           {primaryFields.length < headers.length && <details>
