@@ -23,7 +23,13 @@ begin
   if (first_result->>'person_id')::uuid<>athlete_uuid then raise exception 'ID de criação não preservado';end if;
   result:=public.siep_save_connected_person(tenant,school,'athlete',payload,null,athlete_uuid);
   if (result->>'person_id')::uuid<>athlete_uuid or (select count(*) from public.people where institution_id=tenant)<>1 then raise exception 'Retry duplicou pessoa';end if;
-  staff_result:=public.siep_save_connected_person(tenant,school,'staff',payload||'{"position":"Técnico"}',null,gen_random_uuid());
+  begin
+   perform public.siep_save_connected_person(tenant,school,'staff',payload||'{"position":"TÉCNICO","professional_registration":"  "}',null,gen_random_uuid());
+   raise exception 'Técnico salvo sem CREF';
+  exception when check_violation then
+   if sqlerrm <> 'Informe o CREF para a função Técnico.' then raise; end if;
+  end;
+  staff_result:=public.siep_save_connected_person(tenant,school,'staff',payload||'{"position":"Técnico","professional_registration":"123456-G/RR"}',null,gen_random_uuid());
   if staff_result->>'person_id'<>first_result->>'person_id' or (select count(*) from public.people where institution_id=tenant)<>1 then raise exception 'Novo papel duplicou identidade';end if;
   result:=public.siep_save_connected_person(tenant,school,'athlete',payload||'{"archived":true}',(first_result->>'link_id')::uuid,null,(result->>'version')::bigint);
   if not exists(select 1 from public.school_people where id=(result->>'link_id')::uuid and archived) or not exists(select 1 from public.school_people where id=(staff_result->>'link_id')::uuid and not archived) or exists(select 1 from public.people where id=athlete_uuid and archived) then raise exception 'Arquivo de atleta atingiu outro papel/identidade';end if;

@@ -63,6 +63,9 @@ export default function TechnicalStaff({
   const [query, setQuery] = useState(remote?.filters.query || "");
   const [schoolFilter, setSchoolFilter] = useState(remote?.filters.schoolId || schoolId || "");
   const [editing, setEditing] = useState(null);
+  const [selectedPosition, setSelectedPosition] = useState(null);
+  useEffect(() => setSelectedPosition(null), [editing]);
+  const requiresCref = normalize((selectedPosition ?? editing?.position ?? "").trim()) === "tecnico";
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [eventStatuses,setEventStatuses]=useState({});
@@ -152,6 +155,10 @@ export default function TechnicalStaff({
       )
     ) {
       setError("Este CPF já está cadastrado na comissão técnica desta escola.");
+      return;
+    }
+    if (normalize(data.position) === "tecnico" && !data.registration) {
+      setError("Informe o CREF para a função Técnico.");
       return;
     }
     const school = schools.find((s) => s.id === data.schoolId);
@@ -393,7 +400,8 @@ export default function TechnicalStaff({
                   <select
                     name="position"
                     required
-                    defaultValue={editing.position || ""}
+                    value={selectedPosition ?? editing.position ?? ""}
+                    onChange={(event) => setSelectedPosition(event.target.value)}
                   >
                     <option value="" disabled>
                       Selecione a função
@@ -404,12 +412,13 @@ export default function TechnicalStaff({
                   </select>
                 </label>
                 <label>
-                  Registro profissional (opcional)
+                  {requiresCref ? "CREF *" : "Registro profissional (opcional)"}
                   <small className="field-help">
                     Informativo, sem verificação automática.
                   </small>
                   <input
                     name="registration"
+                    required={requiresCref}
                     maxLength={60}
                     defaultValue={editing.registration || ""}
                     placeholder="Ex.: CREF / UF"
