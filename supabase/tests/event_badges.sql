@@ -30,7 +30,14 @@ begin
     or not (candidates @> '[{"role":"staff","role_label":"Técnico"}]'::jsonb)
   then raise exception 'Crachá de gestor duplicado ou função do evento ausente';end if;
   select jsonb_agg(jsonb_build_object('person_id',value->>'person_id','school_id',value->>'school_id','role',value->>'role')) into batch from jsonb_array_elements(candidates);
-  begin perform public.siep_issue_event_badges(event_uuid,batch);raise exception 'Emissão sem foto aceita';exception when check_violation then null;end;
+  begin
+   perform public.siep_issue_event_badges(event_uuid,batch);
+   raise exception 'Evento aberto aceitou emissão';
+  exception when check_violation then
+   if sqlerrm <> 'Encerre o evento antes de emitir crachás.' then raise; end if;
+  end;
+  execute 'reset role'; update public.events set status='closed' where id=event_uuid; execute 'set local role authenticated';
+   begin perform public.siep_issue_event_badges(event_uuid,batch);raise exception 'Emissão sem foto aceita';exception when check_violation then null;end;
   photo:=public.siep_prepare_person_photo(person,'foto.png','image/png',20);
   insert into storage.objects(bucket_id,name,owner_id,metadata) values('siep-person-photos',photo->>'path',admin_user::text,'{"size":20,"mimetype":"image/png"}');
   perform public.siep_finalize_person_photo((photo->>'id')::uuid);

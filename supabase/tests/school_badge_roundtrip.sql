@@ -58,6 +58,7 @@ begin
  perform public.siep_review_staff(tenant,ev,school,professional,(detail->>'revision')::int,detail->>'fingerprint','correction_requested','Conferir identificação');
  result:=public.siep_badge_page(ev,school,'staff');if result->>'total'<>'0' then raise exception 'Profissional em correção liberou crachá';end if;
  batch:=jsonb_build_array(jsonb_build_object('person_id',professional,'school_id',school,'role','staff'));
+ execute 'reset role'; update public.events set status='closed' where id=ev; execute 'set local role authenticated';
  denied:=false;begin perform public.siep_issue_event_badges(ev,batch);exception when check_violation then denied:=true;end;if not denied then raise exception 'Emissão direta contornou conferência técnica';end if;
  detail:=public.siep_staff_conference_detail(tenant,ev,school,professional);perform public.siep_review_staff(tenant,ev,school,professional,(detail->>'revision')::int,detail->>'fingerprint','rejected','Identificação indeferida');
  if public.siep_badge_candidates(ev,school,'staff')<>'[]' then raise exception 'Endpoint antigo contornou indeferimento';end if;
@@ -65,6 +66,7 @@ begin
  result:=public.siep_badge_page(ev,school,'staff');if result->>'total'<>'1' then raise exception 'Profissional aprovado não liberou crachá';end if;
  result:=public.siep_badge_page(ev,other_school);if result->>'total'<>'0' then raise exception 'Crachá em outra escola';end if;
  result:=public.siep_badge_page(other_event);if result->>'total'<>'0' then raise exception 'Crachá em outro evento';end if;
+ execute 'reset role'; update public.events set status='closed' where id=other_event; execute 'set local role authenticated';
  denied:=false;begin perform public.siep_issue_event_badges(other_event,batch);exception when check_violation then denied:=true;end;if not denied then raise exception 'Emissão em evento errado aceita';end if;
  batch:=batch||jsonb_build_array(jsonb_build_object('person_id',athlete,'school_id',school,'role','athlete'));
  issued:=public.siep_issue_event_badges(ev,batch);
@@ -90,6 +92,7 @@ begin
  detail:=public.siep_staff_conference_detail(tenant,ev,school,professional);perform public.siep_review_staff(tenant,ev,school,professional,(detail->>'revision')::int,detail->>'fingerprint','approved','Nova foto conferida');
  issued:=public.siep_issue_event_badges(ev,jsonb_build_array(batch->0));if issued#>>'{0,photo_id}'<>next_photo->>'id' or issued#>>'{0,version}'<>'2' or issued#>>'{0,snapshot,badge_template,version}' is distinct from '2' then raise exception 'Reemissão não usou foto atual/versionamento';end if;
  execute 'reset role';
+ update public.events set status='open' where id=other_event;
  insert into public.event_staff_roles(id,institution_id,event_id,name) values(gen_random_uuid(),tenant,other_event,'Técnico');
  perform set_config('request.jwt.claim.sub',school_user::text,true);
  execute 'set local role authenticated';
@@ -115,9 +118,11 @@ begin
  if result->>'status' is distinct from 'approved' then raise exception 'Envio repetido reiniciou aprovação';end if;
  result:=public.siep_badge_readiness_page(other_event,school,'staff');
  if result#>'{rows,0,reasons}' is distinct from '[]'::jsonb then raise exception 'Aprovação não liberou o crachá nas pendências';end if;
+ execute 'reset role'; update public.events set status='closed' where id=other_event; execute 'set local role authenticated';
  issued:=public.siep_issue_event_badges(other_event,jsonb_build_array(batch->0));
  if issued#>>'{0,snapshot,functions}' is distinct from 'Técnico' then raise exception 'Crachá independente perdeu a função';end if;
  execute 'reset role';
+ update public.events set status='open' where id in (ev,other_event);
  perform set_config('request.jwt.claim.sub',school_user::text,true);
  execute 'set local role authenticated';
  denied:=false;

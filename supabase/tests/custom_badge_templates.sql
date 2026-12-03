@@ -37,6 +37,7 @@ begin
  reg:=public.siep_complete_registration(gen_random_uuid(),ev,school,cat,null,jsonb_build_array(jsonb_build_object('participation_id',part,'slot_number',1)),'[]');
  reg:=public.siep_transition_registration((reg->>'id')::uuid,(reg->>'revision')::int,'approved','Conferido');
  photo:=public.siep_prepare_person_photo(person,'foto.png','image/png',21);insert into storage.objects(bucket_id,name,owner_id,metadata) values('siep-person-photos',photo->>'path',admin_user::text,'{"size":21,"mimetype":"image/png"}');perform public.siep_finalize_person_photo((photo->>'id')::uuid);
+ execute 'reset role'; update public.events set status='closed' where id=ev; execute 'set local role authenticated';
  issued:=public.siep_issue_event_badges(ev,jsonb_build_array(jsonb_build_object('person_id',person,'school_id',school,'role','athlete')));first_badge:=(issued#>>'{0,id}')::uuid;
  if issued#>>'{0,snapshot,modalities}'<>'Atletismo' or issued#>>'{0,snapshot,badge_template,layout,width}'<>'86' or issued#>>'{0,snapshot,badge_template,version}'<>'1' then raise exception 'Impressão não recebeu dados e modelo corretos';end if;
  execute 'reset role';
@@ -77,6 +78,7 @@ begin
  reg:=public.siep_save_participation(other_ev,school,person,array[other_cat],'{}',true);
  reg:=public.siep_complete_registration(gen_random_uuid(),other_ev,school,other_cat,null,jsonb_build_array(jsonb_build_object('participation_id',reg->>'id','slot_number',1)),'[]');
  reg:=public.siep_transition_registration((reg->>'id')::uuid,(reg->>'revision')::int,'approved','Conferido');
+ execute 'reset role'; update public.events set status='closed' where id=other_ev; execute 'set local role authenticated';
  issued:=public.siep_issue_event_badges(other_ev,jsonb_build_array(jsonb_build_object('person_id',person,'school_id',school,'role','athlete')));
  if issued#>>'{0,snapshot,badge_template,version_id}' is distinct from default_model->>'version_id'
  or issued#>>'{0,snapshot,edition}' is distinct from '2027'
