@@ -574,6 +574,7 @@ export default function ConnectedRegistrations({
     setHistory(null);
     onRoute?.(null);
   };
+  const readOnly = !manager && event?.status === "Encerrado";
   const schoolList = !!school && !!event && !manager;
   const modality = schoolList ? event.modalities.find(item=>item.id===modalityId) : null;
   const selectedCategory = modality ? event.categories.find(item=>item.id===categoryId) : null;
@@ -616,8 +617,8 @@ export default function ConnectedRegistrations({
   const rosterCategory = rosterEvent?.categories.find(category=>category.id===rosterRegistration.category_id);
   const rosterProof = rosterCategory?.proofs.find(proof=>proof.id===rosterRegistration.proof_id);
   const rosterDeadline = rosterRegistration?.correction_deadline || rosterEvent?.correctionDeadline;
-  const canEditRoster = rosterRegistration?.status === "draft" ||
-    (rosterRegistration?.status === "correction_requested" && (!rosterDeadline || Date.parse(rosterDeadline) >= Date.now()));
+  const canEditRoster = !readOnly && (rosterRegistration?.status === "draft" ||
+    (rosterRegistration?.status === "correction_requested" && (!rosterDeadline || Date.parse(rosterDeadline) >= Date.now())));
   const rosterAthletes = rosterRegistration && data.allocations
     .filter(allocation=>allocation.registration_id===rosterRegistrationId && allocation.active!==false)
     .sort((a,b)=>a.slot_number-b.slot_number);
@@ -644,6 +645,7 @@ export default function ConnectedRegistrations({
   const schoolCompletionRequest=useRef(null),correctedSave=useRef(null);
   useEffect(()=>{correctedSave.current=null;},[correcting?.athlete.id]);
   function actions(r) {
+    if (readOnly) return [];
     return [
       ...(manager && ["draft", "correction_requested"].includes(r.status)
         ? [["Enviar para análise", "submitted"]]
@@ -741,6 +743,7 @@ export default function ConnectedRegistrations({
   </>;
   return (
     <section>
+      {readOnly && <p className="info-box">Evento encerrado. Consulte suas inscrições e baixe o relatório em PDF.</p>}
       {successMessage && <p className="info-box" role="status">{successMessage}</p>}
       {warnings && (
         <div className="participation-issues" role="status">
@@ -793,7 +796,7 @@ export default function ConnectedRegistrations({
               </button>
             </>)}
             {schoolList && !routeAction && <SchoolStaffEnrollments api={api} tenant={tenant} school={school} event={event}/>}
-            {school && event && (
+            {school && event && !readOnly && (
               <button
                 className="primary" aria-label="Nova inscrição neste evento"
                 onClick={() => (onRoute ? onRoute({}) : setStarting(true))}
@@ -940,7 +943,7 @@ export default function ConnectedRegistrations({
             onClick={()=>{closeRoster();setDecision({r:rosterRegistration,status:value,label});}}>{label}</button>)}
         </div>
       </dialog>}
-      {(starting || editing) && (
+      {!readOnly && (starting || editing) && (
         <RegistrationEditor
           key={editing?.id || "new"}
           event={editing ? ev(editing) : event}
@@ -1072,9 +1075,9 @@ export default function ConnectedRegistrations({
               <X />
             </button>
             <h2>Análise da inscrição</h2>
-            <RegistrationReview key={history.r.id} history={history} savedNotes={reviewNotes[history.r.id]} onNotesChange={notes => setReviewNotes(current => ({...current,[history.r.id]:notes}))} onCorrect={!manager && onSaveAthlete ? (athlete,documentId,message) => setCorrecting({athlete,documentId,message,registration:history.r,event:ev(history.r),school:sc(history.r)}) : undefined} submitting={busy} submissionError={error} submissionFeedback={warnings?.registrationId===history.r.id ? warnings : null} onResend={() => completeSchoolRegistration(history.r).catch(()=>{})} event={ev(history.r)} school={sc(history.r)} data={data} api={api} manager={manager}
+            <RegistrationReview key={history.r.id} history={history} savedNotes={reviewNotes[history.r.id]} onNotesChange={notes => setReviewNotes(current => ({...current,[history.r.id]:notes}))} onCorrect={!readOnly && !manager && onSaveAthlete ? (athlete,documentId,message) => setCorrecting({athlete,documentId,message,registration:history.r,event:ev(history.r),school:sc(history.r)}) : undefined} submitting={busy} submissionError={error} submissionFeedback={warnings?.registrationId===history.r.id ? warnings : null} onResend={() => completeSchoolRegistration(history.r).catch(()=>{})} event={ev(history.r)} school={sc(history.r)} data={data} api={api} manager={manager}
               navigation={manager && (queueRows.length > 1 || remote && remote.offset+remote.limit < remote.total) && <div className="review-queue-navigation"><strong>{queueIndex >= 0 ? `Inscrição ${queueIndex+1} de ${queueRows.length} nesta página da fila` : "Inscrição fora da fila de análise"}</strong><div className="staff-actions"><button className="secondary" disabled={busy || !adjacent(-1)} onClick={() => openReview(adjacent(-1))}>Inscrição anterior</button><button className="primary" disabled={busy || !adjacent(1)} onClick={() => openReview(adjacent(1))}>Próxima inscrição</button>{remote && remote.offset+remote.limit < remote.total && <button className="secondary" onClick={() => {closeRoute();remote.onPage(remote.offset+remote.limit);}}>Próxima página da fila</button>}</div></div>}
-              onContinue={() => { const r = history.r; closeRoute(); onRoute ? onRoute({id:r.id}) : setEditing(r); }}
+              onContinue={readOnly ? undefined : () => { const r = history.r; closeRoute(); onRoute ? onRoute({id:r.id}) : setEditing(r); }}
               onDecision={(status,label,reason) => setDecision({r:history.r,status,label,reason})} />
           </div>
         </div>

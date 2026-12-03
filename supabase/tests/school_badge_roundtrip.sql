@@ -172,6 +172,19 @@ begin
    raise exception 'Evento sem inscritos ou suas configurações permaneceram';
   end if;
  end;
+ update public.events set status='closed' where id in (ev,other_event);
+ perform set_config('request.jwt.claim.sub',school_user::text,true);
+ execute 'set local role authenticated';
+ perform public.siep_set_active_event(school,ev);
+ result:=public.siep_portal_page(tenant,'registrations',school);
+ if result->>'total' is distinct from '1' then raise exception 'Evento encerrado perdeu a consulta de inscrições';end if;
+ begin
+  perform public.siep_withdraw_staff_event(tenant,other_event,school,professional);
+  raise exception 'Escola retirou profissional em evento encerrado';
+ exception when check_violation then
+  if sqlerrm not like 'Evento encerrado.%' then raise;end if;
+ end;
+ execute 'reset role';
  raise exception 'rollback_school_badge_roundtrip' using errcode='ZX001';
  exception when sqlstate 'ZX001' then null;
  end;

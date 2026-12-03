@@ -167,7 +167,7 @@ function StaffList({ api, tenant, school, event }) {
                 aria-label={`${row.status ? "Revisar reenvio de" : "Selecionar"} ${row.name}`} onClick={() => choose(row)}>
                 {row.status ? "Revisar reenvio" : "Selecionar"}
               </button>}
-              {!selecting && event.status !== "Arquivado" && <button type="button" className="secondary" disabled={busy}
+              {!selecting && !["Arquivado","Encerrado"].includes(event.status) && <button type="button" className="secondary" disabled={busy}
                 aria-label={`Retirar ${row.name} do evento`} onClick={() => {
                   setError("");
                   setMessage("");

@@ -122,8 +122,9 @@ export default function InstitutionPortal({
     (e) =>
       e.id ===
         data.contexts.find((c) => c.school_id === school?.id)?.event_id &&
-      e.status === "Inscrições abertas",
+      ["Inscrições abertas", "Encerrado"].includes(e.status),
   );
+  const closedSchoolEvent = schoolArea && activeEvent?.status === "Encerrado";
   const managedEvent = events.find((e) => e.id === eventId);
   const form =
     route.action === "newEvent"
@@ -666,10 +667,10 @@ export default function InstitutionPortal({
                       )}
                       <EventTable
                         events={events.filter(
-                          (e) => e.status === "Inscrições abertas",
+                          (e) => ["Inscrições abertas", "Encerrado"].includes(e.status),
                         )}
                         school
-                        actionLabel="Trabalhar neste evento"
+                        actionLabel={event=>event.status === "Encerrado" ? "Consultar evento" : "Trabalhar neste evento"}
                         onOpen={async (e) => {
                           setBusy(true);
                           setError("");
@@ -773,6 +774,7 @@ export default function InstitutionPortal({
                   )}
                   {page === "Atletas" && !showPicker && (
                     <Athletes
+                      readOnly={closedSchoolEvent}
                       remote={remote}
                       key={
                         (roleFormSchool || "all") +
@@ -803,6 +805,7 @@ export default function InstitutionPortal({
                   )}
                   {page === "Comissão técnica" && (
                     <TechnicalStaff
+                      readOnly={closedSchoolEvent}
                       remote={remote}
                       eventFunctions={schoolArea && activeEvent ? activeEvent.staffFunctions : events.flatMap(event=>event.staffFunctions || [])}
                       conferenceApi={schoolArea ? api : undefined}

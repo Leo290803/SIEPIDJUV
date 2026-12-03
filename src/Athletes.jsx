@@ -30,6 +30,7 @@ const today = () => {
 };
 export default function Athletes({
   remote,
+  readOnly = false,
   schoolId,
   event,
   records: providedRecords,
@@ -222,6 +223,7 @@ export default function Athletes({
           <button
             type="button"
             className="primary"
+            disabled={readOnly}
             onClick={() => open(schoolId ? { schoolId } : {})}
           >
             <Plus size={17} />
@@ -301,11 +303,11 @@ export default function Athletes({
                     <td><span className={`tag ${tone}`}>{label}</span></td>
                     <td>
                       <div className="school-actions">
-                        <button type="button" className="secondary" aria-label={`Editar ${r.name}`} onClick={() => open(r)}>
+                        <button type="button" className="secondary" disabled={readOnly} aria-label={`Editar ${r.name}`} onClick={() => open(r)}>
                           <Pencil size={14} /> Editar
                         </button>
                         {loadRegistrations && <AthleteRegistrations record={r} load={loadRegistrations} />}
-                        {onDelete && <DeleteRecordButton record={r} onDelete={onDelete} />}
+                        {!readOnly && onDelete && <DeleteRecordButton record={r} onDelete={onDelete} />}
                       </div>
                     </td>
                   </tr>
@@ -326,7 +328,7 @@ export default function Athletes({
           </table>
         </div>
       </div>
-      {editing && event && (
+      {!readOnly && editing && event && (
         <EventAthleteForm
           connected={connected}
           onDocumentDownload={onDocumentDownload}
@@ -359,7 +361,7 @@ export default function Athletes({
           }}
         />
       )}
-      {editing && !event && (
+      {!readOnly && editing && !event && (
         <div className="modal-backdrop">
           <div
             className="modal"

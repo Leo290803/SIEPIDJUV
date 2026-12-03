@@ -39,6 +39,7 @@ export function readStaff() {
 }
 export default function TechnicalStaff({
   remote,
+  readOnly = false,
   eventFunctions = [],
   conferenceApi,
   tenant,
@@ -226,6 +227,7 @@ export default function TechnicalStaff({
           <div className="school-tools">
             <button
               className="primary"
+              disabled={readOnly}
               onClick={() => open(schoolId ? { schoolId } : {})}
             >
               <Plus size={17} />
@@ -305,13 +307,13 @@ export default function TechnicalStaff({
                     <div className="staff-actions">
                       <button
                         className="secondary"
-                        aria-label={`Editar ${r.name}`}
+                        disabled={readOnly} aria-label={`Editar ${r.name}`}
                         onClick={() => open(r)}
                       >
                         <Pencil size={14} />
                         Editar
                       </button>
-                      {onDelete && <DeleteRecordButton record={r} onDelete={onDelete} />}
+                      {!readOnly && onDelete && <DeleteRecordButton record={r} onDelete={onDelete} />}
                     </div>
                   </td>
                 </tr>
@@ -329,7 +331,7 @@ export default function TechnicalStaff({
         </div>
       </div>
       {remote && <ServerPagination {...remote} />}
-      {editing && (
+      {!readOnly && editing && (
         <div className="modal-backdrop">
           <div
             className="modal"

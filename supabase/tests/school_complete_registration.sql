@@ -46,8 +46,15 @@ begin
  if (select revision from public.registrations where id=r)<>rev or (select count(*) from public.registration_athletes where registration_id=r)<>2 then raise exception 'Falha de prazo alterou inscrição';end if;
  insert into public.event_rules(institution_id,event_id,category_id,kind,parameters) values(tenant,ev,cat,'schoolEntries','{"max":2}');
  update public.events set status='closed' where id=ev;
- execute 'set local role authenticated';result:=public.siep_complete_registration(gen_random_uuid(),ev,school,cat,null,payload2,'[]');execute 'reset role';
- if (result->>'saved')::boolean is not true or (result->>'submitted')::boolean or result->>'status'<>'draft' or result->>'submission_error' is null then raise exception 'Evento fechado perdeu rascunho ou informou envio: %',result;end if;
+ execute 'set local role authenticated';
+ denied:=false;
+ begin
+  perform public.siep_complete_registration(gen_random_uuid(),ev,school,cat,null,payload2,'[]');
+ exception when check_violation then
+  denied:=sqlerrm like 'Evento encerrado.%';
+ end;
+ execute 'reset role';
+ if not denied then raise exception 'Evento encerrado aceitou nova inscrição';end if;
  if has_function_privilege('anon','public.siep_complete_registration(uuid,uuid,uuid,uuid,uuid,jsonb,jsonb,uuid,integer)','execute') or has_table_privilege('authenticated','siep_private.registration_completion_requests','select') then raise exception 'Permissão excessiva';end if;
  raise exception 'rollback_school_complete_registration' using errcode='ZX001';
  exception when sqlstate 'ZX001' then null;
