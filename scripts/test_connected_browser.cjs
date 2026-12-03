@@ -813,6 +813,16 @@ try {
     .click();
   await page.getByText("12 a 14 anos", { exact: true }).waitFor();
   assert.equal(tables.event_categories.length, 1);
+  await page.getByRole("tab",{name:"Importar e exportar",exact:true}).click();
+  const workbookDownload=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Baixar modelo Excel",exact:true}).click();
+  await (await workbookDownload).saveAs("/tmp/siep-modelo-modalidades.xlsx");
+  await page.getByLabel("Importar planilha Excel",{exact:true}).setInputFiles("/tmp/siep-modelo-modalidades.xlsx");
+  await page.getByRole("heading",{name:"Prévia da importação",exact:true}).waitFor();
+  await page.getByRole("table",{name:"Itens a adicionar"}).getByText("100 metros",{exact:true}).waitFor();
+  assert.equal(tables.event_modalities.length,1);
+  await page.getByRole("button",{name:"Descartar prévia",exact:true}).click();
+
   await page
     .getByRole("tab", { name: "Formulário e documentos", exact: true })
     .click();

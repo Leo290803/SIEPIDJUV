@@ -27,6 +27,7 @@ const school = [
 export const eventTabs = {
   overview: "visao-geral",
   sports: "modalidades",
+  sportsTransfer: "importar-exportar",
   rules: "regras",
   requirements: "formulario",
   functions: "funcoes",

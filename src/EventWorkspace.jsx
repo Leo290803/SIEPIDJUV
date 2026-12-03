@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import EventRequirements from "./EventRequirements.jsx";
+import EventSportsTransfer from "./EventSportsTransfer.jsx";
 import EventCategories from "./EventCategories.jsx";
 import EventValidations from "./EventValidations.jsx";
 import { modalityGroups } from "./modalityGroups.js";
@@ -65,6 +66,7 @@ function Functions({ event, onSave }) {
 const tabs = [
   ["overview", "Visão geral"],
   ["sports", "Modalidades e categorias"],
+  ["sportsTransfer", "Importar e exportar"],
   ["rules", "Regras e limites"],
   ["requirements", "Formulário e documentos"],
   ["functions", "Funções"],
@@ -208,6 +210,10 @@ export default function EventWorkspace({
               onSave={(updated) => onSave(updated, "sports")}
             />
           </div>
+          {tab === "sportsTransfer" && <div role="tabpanel" id="event-panel-sportsTransfer"
+            aria-labelledby="event-tab-sportsTransfer">
+            <EventSportsTransfer key={event.id} event={event} saving={saving} onSave={updated=>onSave(updated,"sports")}/>
+          </div>}
           <div
             hidden={tab !== "rules"}
             role="tabpanel"

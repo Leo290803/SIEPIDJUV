@@ -1,0 +1,114 @@
+import React, { useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import ServerPagination from "./ServerPagination.jsx";
+import { useLocalPagination } from "./data/useLocalPagination.js";
+import { headers, exampleRows, parseSportsRows, planSportsImport, sportsRows } from "./eventSportsSpreadsheet.js";
+
+export default function EventSportsTransfer({ event, onSave, saving }) {
+  const [sheet, setSheet] = useState(null);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const currentRows = sportsRows(event);
+  const preview = useMemo(() => {
+    if (!sheet) return null;
+    try { return planSportsImport(event, sheet.groups); }
+    catch (failure) { return {error:failure.message}; }
+  }, [event, sheet]);
+  const page = useLocalPagination(preview?.preview || []);
+  const disabled = working || saving;
+
+  async function download(rows, name) {
+    setWorking(true);
+    setError("");
+    try {
+      const { createReportXlsx } = await import("./reports/exportXlsx.js");
+      const columns = headers.map((label,key)=>({label,key}));
+      const blob = await createReportXlsx({columns, rows:rows.map(cells=>({cells}))});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch {
+      setError("Não foi possível gerar a planilha.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function read(file) {
+    setSheet(null);
+    setError("");
+    setMessage("");
+    page.pagination.onPage(0);
+    if (!file) return;
+    if (!/\.xlsx$/i.test(file.name) || file.size > 2 * 1024 * 1024) {
+      setError("Escolha uma planilha Excel (.xlsx) de até 2 MB.");
+      return;
+    }
+    setWorking(true);
+    try {
+      const { readSheet } = await import("read-excel-file/browser");
+      const rows = await readSheet(file, 1);
+      setSheet({name:file.name,groups:parseSportsRows(rows)});
+    } catch (failure) {
+      setError(failure.message.startsWith("Linha ") || failure.message.startsWith("As colunas") ||
+        failure.message.startsWith("Use até") || failure.message.startsWith("A planilha")
+        ? failure.message : "Não foi possível ler a planilha. Use o modelo Excel.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function confirm() {
+    setWorking(true);
+    setError("");
+    try {
+      if (!await onSave(preview.event)) {
+        setError("A importação não foi confirmada. Confira o aviso do evento antes de tentar novamente.");
+        return;
+      }
+      setSheet(null);
+      setMessage("Modalidades, categorias e provas adicionadas ao evento.");
+    } catch {
+      setError("Não foi possível confirmar a importação.");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  return <section aria-label="Importar e exportar modalidades">
+    <h2>Planilha de modalidades</h2>
+    <div className="staff-actions">
+      <button type="button" className="secondary" disabled={disabled}
+        onClick={()=>download(exampleRows,"modelo-modalidades.xlsx")}><Download size={16}/> Baixar modelo Excel</button>
+      <button type="button" className="secondary" disabled={disabled || !currentRows.length}
+        onClick={()=>download(currentRows,"modalidades-do-evento.xlsx")}><Download size={16}/> Exportar modalidades</button>
+    </div>
+    <p>Substitua os exemplos do modelo pelos seus dados. Use uma linha por prova e repita os dados da categoria. Se não houver prova, deixe as colunas de prova em branco.</p>
+    <label>Importar planilha Excel
+      <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        disabled={disabled} onChange={e=>{const file=e.target.files[0];e.target.value="";read(file);}}/>
+    </label>
+    {(error || preview?.error) && <p className="school-error" role="alert">{error || preview.error}</p>}
+    {message && <p role="status" className="school-success">{message}</p>}
+    {preview?.changes && <>
+      <h3>Prévia da importação</h3>
+      <p>{sheet.name} · {preview.changes.modalities} modalidades, {preview.changes.categories} categorias e {preview.changes.proofs} provas a adicionar.</p>
+      <p className="form-note">Os registros existentes são preservados. A planilha adiciona apenas itens novos.</p>
+      {preview.preview.length ? <>
+        <div className="table-scroll"><table aria-label="Itens a adicionar">
+          <thead><tr><th>Modalidade</th><th>Categoria</th><th>Prova</th></tr></thead>
+          <tbody>{page.rows.map((row,index)=><tr key={index}>{row.map((value,column)=><td key={column}>{value}</td>)}</tr>)}</tbody>
+        </table></div>
+        {preview.preview.length > 10 && <ServerPagination {...page.pagination} loading={working}/>}
+        <div className="school-form-footer">
+          <button type="button" className="secondary" disabled={disabled} onClick={()=>setSheet(null)}>Descartar prévia</button>
+          <button type="button" className="primary" disabled={disabled} onClick={confirm}>Confirmar importação</button>
+        </div>
+      </> : <p>Todos os itens da planilha já estão cadastrados.</p>}
+    </>}
+  </section>;
+}
