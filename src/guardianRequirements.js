@@ -1,7 +1,7 @@
 import {validCpf} from './personData.js';
-export const guardianFields=[['guardian_name','Nome completo do responsável'],['guardian_cpf','CPF do responsável'],['guardian_relationship','Parentesco'],['guardian_phone','Telefone do responsável'],['guardian_email','E-mail do responsável']];
+export const guardianFields=[['guardian_name','Nome completo do responsável'],['guardian_cpf','CPF do responsável'],['guardian_relationship','Parentesco'],['guardian_phone','Telefone do responsável'],['guardian_email','E-mail do responsável'],['guardian_address','Endereço do responsável'],['guardian_mobile','Celular alternativo do responsável']];
 export const guardianRelationships=['Mãe','Pai','Tutor(a) legal','Outro responsável legal'];
-export const defaultGuardian=()=>({enabled:false,referenceDate:'',fields:{guardian_name:'required',guardian_cpf:'required',guardian_relationship:'required',guardian_phone:'required',guardian_email:'optional'}});
+export const defaultGuardian=()=>({enabled:false,referenceDate:'',fields:{guardian_name:'required',guardian_cpf:'required',guardian_relationship:'required',guardian_phone:'required',guardian_email:'optional',guardian_address:'hidden',guardian_mobile:'hidden'}});
 export function guardianPolicy(event) {
  const defaults=defaultGuardian(),value=event.requirements?.guardian || event._settings?.guardian || {};
  return {...defaults,...value,enabled:value.enabled===true,fields:{...defaults.fields,...value.fields}};
@@ -40,7 +40,8 @@ export function guardianIssues(values,event) {
   if(key==='guardian_name'&&(value.length<2||value.length>150))add(key,'Informe o nome completo do responsável, com 2 a 150 caracteres.');
   if(key==='guardian_cpf'&&(!validCpf(value)||value.replace(/\D/g,'')===String(values.cpf||'').replace(/\D/g,'')))add(key,'Informe um CPF válido do responsável, diferente do CPF do atleta.');
   if(key==='guardian_relationship'&&!guardianRelationships.includes(value))add(key,'Selecione o parentesco do responsável.');
-  if(key==='guardian_phone'&&!/^\d{10,15}$/.test(value.replace(/\D/g,'')))add(key,'Informe o telefone do responsável com DDD (10 a 15 dígitos).');
+  if(['guardian_phone','guardian_mobile'].includes(key)&&!/^\d{10,15}$/.test(value.replace(/\D/g,'')))add(key,`Informe ${label.toLocaleLowerCase('pt-BR')} com DDD (10 a 15 dígitos).`);
+  if(key==='guardian_address'&&value.length>200)add(key,'Informe um endereço com até 200 caracteres.');
   if(key==='guardian_email'&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)||value.length>200))add(key,'Informe um e-mail válido do responsável.');
  }
  return issues;

@@ -8,6 +8,9 @@ export const baseDataFields = [
   ["email", "E-mail"],
   ["phone", "Telefone"],
   ["address", "Endereço"],
+  ["school_grade", "Ano ou série escolar"],
+  ["school_class", "Turma"],
+  ["uniform_size", "Tamanho do uniforme"],
 ];
 export function requirementsFor(event) {
   const fields = event.fields || [];

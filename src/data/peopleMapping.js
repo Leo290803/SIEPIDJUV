@@ -1,3 +1,4 @@
+import { baseDataFields } from "../eventRequirements.js";
 import {guardianFields} from "../guardianRequirements.js";
 export const linkStatusLabel = {
   pending: "Pendente",
@@ -160,7 +161,7 @@ export function issueMessages(issues, event) {
         if (kind === "field_required")
           return (
             "Preencha o dado obrigatório: " +
-            ({ email: "e-mail", phone: "telefone", address: "endereço" }[id] || guardianFields.find(([key])=>key===id)?.[1]?.toLocaleLowerCase('pt-BR') || id) +
+            ([...baseDataFields,...guardianFields].find(([key])=>key===id)?.[1]?.toLocaleLowerCase('pt-BR') || id) +
             "."
           );
         if (kind === "participation_incomplete")

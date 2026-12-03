@@ -43,6 +43,9 @@ begin
  update public.events set settings=jsonb_set(settings,'{guardian,referenceDate}','"2026-11-16"') where id=event_uuid;
  if siep_private.guardian_issues(event_uuid,person,valid_data)<>'[]' then raise exception 'Responsável válido recusado';end if;
  if not siep_private.guardian_issues(event_uuid,person,valid_data||'{"guardian_name":{}}') ? 'guardian_invalid:guardian_name' then raise exception 'Objeto aceito como nome';end if;
+ update public.events set settings=jsonb_set(settings,'{guardian,fields,guardian_mobile}','"required"') where id=event_uuid;
+ if not siep_private.guardian_issues(event_uuid,person,valid_data) ? 'field_required:guardian_mobile' then raise exception 'Celular alternativo obrigatório não validado';end if;
+ update public.events set settings=settings #- '{guardian,fields,guardian_mobile}' where id=event_uuid;
  update public.events set settings=jsonb_set(settings,'{guardian,enabled}','false') where id=event_uuid;
  if siep_private.guardian_issues(event_uuid,person,'{}')<>'[]' then raise exception 'Configuração desativada exigiu responsável';end if;
  update public.events set settings=jsonb_set(settings,'{guardian,enabled}','true') where id=event_uuid;
