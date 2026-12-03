@@ -24,7 +24,11 @@ begin
   staff_detail:=public.siep_staff_conference_detail(tenant,event_uuid,school,person);
   perform public.siep_review_staff(tenant,event_uuid,school,person,(staff_detail->>'revision')::int,staff_detail->>'fingerprint','approved','Profissional conferido');
   candidates:=public.siep_badge_candidates(event_uuid);
-  if jsonb_array_length(candidates)<>3 then raise exception 'Papéis do evento não foram listados';end if;
+  if jsonb_array_length(candidates)<>2 then raise exception 'Papéis do evento não foram listados';end if;
+  if public.siep_badge_page(event_uuid,school,'responsible')->>'total'<>'0'
+    or public.siep_badge_readiness_page(event_uuid,school,'responsible')->>'total'<>'0'
+    or not (candidates @> '[{"role":"staff","role_label":"Técnico"}]'::jsonb)
+  then raise exception 'Crachá de gestor duplicado ou função do evento ausente';end if;
   select jsonb_agg(jsonb_build_object('person_id',value->>'person_id','school_id',value->>'school_id','role',value->>'role')) into batch from jsonb_array_elements(candidates);
   begin perform public.siep_issue_event_badges(event_uuid,batch);raise exception 'Emissão sem foto aceita';exception when check_violation then null;end;
   photo:=public.siep_prepare_person_photo(person,'foto.png','image/png',20);
@@ -33,11 +37,16 @@ begin
   staff_detail:=public.siep_staff_conference_detail(tenant,event_uuid,school,person);
   perform public.siep_review_staff(tenant,event_uuid,school,person,(staff_detail->>'revision')::int,staff_detail->>'fingerprint','approved','Profissional conferido');
 
+  begin
+   perform public.siep_issue_event_badges(event_uuid,jsonb_build_array(jsonb_build_object('person_id',person,'school_id',school,'role','responsible')));
+   raise exception 'Crachá de gestor duplicado emitido';
+  exception when check_violation then null;
+  end;
   issued:=public.siep_issue_event_badges(event_uuid,batch);first_id:=(issued->0->>'id')::uuid;
-  if jsonb_array_length(issued)<>3 or issued->0->'snapshot'->>'event_name'<>'Evento correto' or issued->0->'snapshot'->>'school_name'<>'Escola autorizada' or issued->0->'snapshot'->>'photo_id'<>photo->>'id' then raise exception 'Snapshot incorreto';end if;
+  if jsonb_array_length(issued)<>2 or issued->0->'snapshot'->>'event_name'<>'Evento correto' or issued->0->'snapshot'->>'school_name'<>'Escola autorizada' or issued->0->'snapshot'->>'photo_id'<>photo->>'id' then raise exception 'Snapshot incorreto';end if;
   if issued->0->'snapshot' ? 'cpf' or issued->0->'snapshot' ? 'birth_date' then raise exception 'Dados civis desnecessários no crachá';end if;
   begin perform public.siep_issue_event_badges(event_uuid,jsonb_build_array(batch->0,jsonb_build_object('person_id',gen_random_uuid(),'school_id',school,'role','athlete')));raise exception 'Pessoa fora do evento recebeu crachá';exception when check_violation then null;end;
-  if (select count(*) from public.event_badges where event_id=event_uuid)<>3 then raise exception 'Lote inválido deixou emissão parcial';end if;
+  if (select count(*) from public.event_badges where event_id=event_uuid)<>2 then raise exception 'Lote inválido deixou emissão parcial';end if;
   begin perform public.siep_issue_event_badges(event_uuid,jsonb_build_array(batch->0,batch->0));raise exception 'Pessoa duplicada no lote';exception when check_violation then null;end;
   execute 'reset role';
   update public.people set full_name='Nome atualizado' where id=person;

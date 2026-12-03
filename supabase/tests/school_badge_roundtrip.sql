@@ -72,7 +72,7 @@ begin
  for result in select value from jsonb_array_elements(issued) loop
   if result#>>'{snapshot,event_name}'<>'Evento correto' or result#>>'{snapshot,school_name}'<>'Escola correta' then raise exception 'Contexto do crachá incorreto';end if;
   if result->>'role'='staff' then
-   if result->>'photo_id'<>staff_photo->>'id' or result#>>'{snapshot,person_name}'<>'Técnico correto' or result#>>'{snapshot,role_label}'<>'Comissão técnica' then raise exception 'Dados/foto/papel da comissão incorretos';end if;
+   if result->>'photo_id'<>staff_photo->>'id' or result#>>'{snapshot,person_name}'<>'Técnico correto' or result#>>'{snapshot,role_label}'<>'Técnico' then raise exception 'Dados/foto/papel da comissão incorretos';end if;
    if result#>>'{snapshot,cref}' is distinct from '123456-G/RR' then raise exception 'CREF da escola não foi registrado na emissão';end if;
    if result#>>'{snapshot,badge_template,layout,theme}' is distinct from 'credential-v1' then raise exception 'Padrão inicial não foi usado';end if;
    first_staff_badge:=(result->>'id')::uuid;old_staff_snapshot:=result->'snapshot';
