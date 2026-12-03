@@ -5,6 +5,7 @@ import { useLocalPagination } from "./data/useLocalPagination.js";
 import { headers, exampleRows, parseSportsRows, planSportsImport, sportsRows } from "./eventSportsSpreadsheet.js";
 
 export default function EventSportsTransfer({ event, onSave, saving }) {
+  const [issues, setIssues] = useState([]);
   const [sheet, setSheet] = useState(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
@@ -16,14 +17,15 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
     catch (failure) { return {error:failure.message}; }
   }, [event, sheet]);
   const page = useLocalPagination(preview?.preview || []);
+  const issuePage = useLocalPagination(issues);
   const disabled = working || saving;
 
-  async function download(rows, name) {
+  async function download(rows, name, headings = headers) {
     setWorking(true);
     setError("");
     try {
       const { createReportXlsx } = await import("./reports/exportXlsx.js");
-      const columns = headers.map((label,key)=>({label,key}));
+      const columns = headings.map((label,key)=>({label,key}));
       const blob = await createReportXlsx({columns, rows:rows.map(cells=>({cells}))});
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -40,6 +42,8 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
 
   async function read(file) {
     setSheet(null);
+    setIssues([]);
+    issuePage.pagination.onPage(0);
     setError("");
     setMessage("");
     page.pagination.onPage(0);
@@ -54,6 +58,10 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
       const rows = await readSheet(file, 1);
       setSheet({name:file.name,groups:parseSportsRows(rows)});
     } catch (failure) {
+      if (failure.issues) {
+        setIssues(failure.issues);
+        return;
+      }
       setError(failure.message.startsWith("Linha ") || failure.message.startsWith("As colunas") ||
         failure.message.startsWith("Use até") || failure.message.startsWith("A planilha")
         ? failure.message : "Não foi possível ler a planilha. Use o modelo Excel.");
@@ -93,6 +101,22 @@ export default function EventSportsTransfer({ event, onSave, saving }) {
         disabled={disabled} onChange={e=>{const file=e.target.files[0];e.target.value="";read(file);}}/>
     </label>
     {(error || preview?.error) && <p className="school-error" role="alert">{error || preview.error}</p>}
+    {!!issues.length && <section aria-label="Problemas na planilha">
+      <h3 role="alert">{issues.length} {issues.length === 1 ? "linha precisa" : "linhas precisam"} de revisão</h3>
+      <p>Corrija os valores no Excel e envie a planilha novamente.</p>
+      <div className="table-scroll"><table>
+        <thead><tr><th>Linha</th><th>Coluna</th><th>Valor encontrado</th><th>Como corrigir</th></tr></thead>
+        <tbody>{issuePage.rows.map(issue=><tr key={issue.line}>
+          <td>{issue.line}</td><td>{issue.field || "Confira a linha"}</td>
+          <td>{issue.found || "—"}</td><td>{issue.message}</td>
+        </tr>)}</tbody>
+      </table></div>
+      {issues.length > 10 && <ServerPagination {...issuePage.pagination}/>}
+      <button type="button" className="secondary" disabled={disabled} onClick={()=>download(
+        issues.map(issue=>[issue.line,issue.field,issue.found,issue.message]),"erros-da-importacao.xlsx",
+        ["Linha","Coluna","Valor encontrado","Como corrigir"],
+      )}>Baixar erros em Excel</button>
+    </section>}
     {message && <p role="status" className="school-success">{message}</p>}
     {preview?.changes && <>
       <h3>Prévia da importação</h3>

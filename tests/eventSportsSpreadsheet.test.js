@@ -23,3 +23,17 @@ test("planilha identifica valores inválidos antes da confirmação", () => {
   row[15] = 3;
   assert.throws(()=>parseSportsRows([headers,row]),/Linha 2.*mínimo da prova/);
 });
+
+test("importação reúne erros de linhas diferentes e mostra os valores encontrados", () => {
+  const relay = [...exampleRows[1]];
+  relay[4] = "Revezamento";
+  const mixed = [...exampleRows[1]];
+  mixed[5] = "Misto";
+  assert.throws(()=>parseSportsRows([headers,relay,mixed]), error => {
+    assert.deepEqual(error.issues.map(({line,field,found})=>({line,field,found})),[
+      {line:2,field:"Participação",found:"Revezamento"},
+      {line:3,field:"Sexo da categoria",found:"Misto"},
+    ]);
+    return true;
+  });
+});

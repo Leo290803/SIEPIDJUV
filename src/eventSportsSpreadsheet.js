@@ -48,6 +48,7 @@ export function parseSportsRows([header, ...rows]) {
   }
   if (rows.length > 3000) throw Error("Use até 3.000 linhas por planilha.");
   const groups = new Map();
+  const issues = [];
   function add(map, fields, children) {
     const key = modalityKey(fields.name);
     const previous = map.get(key);
@@ -62,37 +63,54 @@ export function parseSportsRows([header, ...rows]) {
   for (const [index, row] of rows.entries()) {
     const values = row.map(value => String(value ?? "").trim());
     if (!values.some(Boolean)) continue;
+    let field = "";
+    let found = "";
+    const check = (column, value, validate) => {
+      field = column;
+      found = value || "(vazio)";
+      return validate();
+    };
     try {
       const [name, classification, available, category, participation, gender, start, end, minimum, maximum,
         categoryAvailable, proof, proofType, proofGender, slots, proofMinimum, proofAvailable] = values;
       if (!name || name.length > 80 || category?.length > 80 || proof?.length > 100) throw Error("Confira os nomes da modalidade, categoria e prova.");
       const enabled = value => choice(value, ["Sim", "Não"], "Sim") === "Sim";
       const sex = value => choice(value, ["Feminino", "Masculino"], null);
-      const group = add(groups, {name, classification:choice(classification, ["Individual", "Coletiva"]), enabled:enabled(available)}, new Map());
+      const group = add(groups, {name, classification:check("Classificação", classification, ()=>choice(classification, ["Individual", "Coletiva"])), enabled:enabled(available)}, new Map());
       if (!category) {
         if (values.slice(4).some(Boolean)) throw Error("Informe a categoria para preencher os campos seguintes.");
         continue;
       }
-      const type = choice(participation, ["Individual", "Equipe"]);
-      const min = integer(minimum, 1, 200, 1);
-      const max = integer(maximum, min, 200, 1);
-      const birthYearStart = integer(start, 1900, 2100);
-      const birthYearEnd = integer(end, 1900, 2100);
+      const type = check("Participação", participation, ()=>choice(participation, ["Individual", "Equipe"]));
+      field = found = "";
+      const min = check("Mínimo", minimum, ()=>integer(minimum, 1, 200, 1));
+      const max = check("Máximo", maximum, ()=>integer(maximum, min, 200, 1));
+      const birthYearStart = check("Ano inicial", start, ()=>integer(start, 1900, 2100));
+      const birthYearEnd = check("Ano final", end, ()=>integer(end, 1900, 2100));
       if (max < min || (type === "Individual" && (min !== 1 || max !== 1))) throw Error("Confira o mínimo e o máximo de atletas. Em uma inscrição individual, ambos devem ser 1.");
       if ((birthYearStart === null) !== (birthYearEnd === null) || birthYearStart > birthYearEnd) throw Error("Preencha os dois anos de nascimento em ordem crescente ou deixe ambos vazios.");
-      const division = add(group.children, {name:category,type,gender:sex(gender),min,max,birthYearStart,birthYearEnd,enabled:enabled(categoryAvailable)}, new Map());
+      const division = add(group.children, {name:category,type,gender:check("Sexo da categoria", gender, ()=>sex(gender)),min,max,birthYearStart,birthYearEnd,enabled:enabled(categoryAvailable)}, new Map());
+      field = found = "";
       if (!proof) {
         if (values.slice(12).some(Boolean)) throw Error("Informe o nome da prova para preencher seus campos.");
         continue;
       }
-      const slotsPerSchool = integer(slots, 0);
-      const minAthletes = integer(proofMinimum, 0);
-      if (slotsPerSchool !== null && minAthletes > slotsPerSchool) throw Error("O mínimo da prova não pode exceder as vagas.");
-      add(division.children, {name:proof,type:choice(proofType, ["Individual","Revezamento"]),gender:sex(proofGender),
+      const slotsPerSchool = check("Vagas por escola", slots, ()=>integer(slots, 0));
+      const minAthletes = check("Mínimo da prova", proofMinimum, ()=>integer(proofMinimum, 0));
+      if (slotsPerSchool !== null && minAthletes > slotsPerSchool) {
+        field = "Vagas por escola e mínimo da prova";
+        found = `${slotsPerSchool} vagas, mínimo ${minAthletes}`;
+        throw Error("O mínimo da prova não pode exceder as vagas.");
+      }
+      add(division.children, {name:proof,type:check("Tipo da prova", proofType, ()=>choice(proofType, ["Individual","Revezamento"])),gender:check("Sexo da prova", proofGender, ()=>sex(proofGender)),
         slotsPerSchool,minAthletes,enabled:enabled(proofAvailable)});
     } catch (error) {
-      throw Error(`Linha ${index + 2}. ${error.message}`);
+      issues.push({line:index + 2, field, found, message:error.message});
     }
+  }
+  if (issues.length) {
+    const first = issues[0];
+    throw Object.assign(Error(`Linha ${first.line}. ${first.message}`), {issues});
   }
   if (!groups.size) throw Error("A planilha não contém modalidades.");
   return groups;
