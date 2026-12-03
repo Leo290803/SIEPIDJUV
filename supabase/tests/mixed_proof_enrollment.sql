@@ -1,5 +1,5 @@
 do $$
-declare tenant uuid:=gen_random_uuid();admin_user uuid:=gen_random_uuid();school_user uuid:=gen_random_uuid();school uuid:=gen_random_uuid();ev uuid:=gen_random_uuid();sport uuid:=gen_random_uuid();cat uuid:=gen_random_uuid();male uuid:=gen_random_uuid();mixed uuid:=gen_random_uuid();proof uuid:=gen_random_uuid();p1 uuid:=gen_random_uuid();p2 uuid:=gen_random_uuid();responsible uuid:=gen_random_uuid();part1 uuid;part2 uuid;request1 uuid:=gen_random_uuid();request2 uuid:=gen_random_uuid();r uuid;payload1 jsonb;payload2 jsonb;result jsonb;rev integer;
+declare tenant uuid:=gen_random_uuid();admin_user uuid:=gen_random_uuid();school_user uuid:=gen_random_uuid();school uuid:=gen_random_uuid();ev uuid:=gen_random_uuid();sport uuid:=gen_random_uuid();cat uuid:=gen_random_uuid();male uuid:=gen_random_uuid();mixed uuid:=gen_random_uuid();proof uuid:=gen_random_uuid();p1 uuid:=gen_random_uuid();p2 uuid:=gen_random_uuid();responsible uuid:=gen_random_uuid();part1 uuid;part2 uuid;request1 uuid:=gen_random_uuid();request2 uuid:=gen_random_uuid();r uuid;single uuid;new_sport uuid:=gen_random_uuid();new_category uuid:=gen_random_uuid();payload1 jsonb;payload2 jsonb;result jsonb;rev integer;
 begin
  begin
  insert into auth.users(id) values(admin_user),(school_user);
@@ -14,6 +14,10 @@ begin
        (mixed,tenant,ev,sport,'15 a 17 · Misto','individual',1,1,null,2009,2011);
  insert into public.event_proofs(id,institution_id,event_id,category_id,name,kind,slots_per_school,min_athletes,min_female,min_male)
  values(proof,tenant,ev,mixed,'Revezamento','relay',2,2,1,1);
+ insert into public.event_modalities(id,institution_id,event_id,name,classification)
+ values(new_sport,tenant,ev,'Outra modalidade','individual');
+ insert into public.event_categories(id,institution_id,event_id,modality_id,name,participation,min_athletes,max_athletes)
+ values(new_category,tenant,ev,new_sport,'Outra categoria','individual',1,1);
  insert into public.event_rules(institution_id,event_id,kind,parameters) values(tenant,ev,'athleteCategories','{"max":1}');
  insert into public.people(id,institution_id,full_name,birth_date,cpf,gender) values(p1,tenant,'Atleta 1','2010-01-01','52998224725','Feminino'),(p2,tenant,'Atleta 2','2010-01-01','12345678909','Masculino'),(responsible,tenant,'Responsável','1990-01-01','11144477735','Feminino');
  insert into public.school_people(institution_id,school_id,person_id,role,status,user_id) values(tenant,school,p1,'athlete','approved',null),(tenant,school,p2,'athlete','approved',null),(tenant,school,responsible,'responsible','approved',school_user);
@@ -35,6 +39,7 @@ begin
  if (result->>'submitted')::boolean is not true then
   raise exception 'Inscrição feminina válida recusada: %',result;
  end if;
+ single:=(result->>'id')::uuid;
  result:=public.siep_complete_registration(request1,ev,school,mixed,proof,payload1,'[]');
  if not ((result->'issues') ? 'mixed_composition') or (result->>'submitted')::boolean then
   raise exception 'Composição incompleta aceita: %',result;
@@ -46,7 +51,17 @@ begin
  if not (public.siep_registration_openings(ev,school,mixed,proof)->>'blocked')::boolean then
   raise exception 'A escola conseguiu abrir uma segunda equipe no revezamento';
  end if;
+ perform public.siep_save_person(tenant,school,'athlete',
+  '{"full_name":"Nome corrigido","birth_date":"2010-01-01","cpf":"52998224725","gender":"Feminino"}',p1);
+ perform public.siep_save_participation(ev,school,p1,array[new_category],'{}',true);
  execute 'reset role';
+ if (select status from public.registrations where id=single)<>'cancelled'
+  or (select status from public.registrations where id=r)<>'correction_requested'
+  or exists(select 1 from public.registration_athletes where registration_id in (r,single) and person_id=p1 and active)
+  or not exists(select 1 from public.registration_athletes where registration_id=r and person_id=p2 and active)
+  or exists(select 1 from public.registrations where category_id=new_category) then
+  raise exception 'Troca deve retirar somente o atleta da modalidade antiga e aguardar nova inscrição';
+ end if;
  raise exception 'rollback_mixed_proof_enrollment' using errcode='ZX001';
  exception when sqlstate 'ZX001' then null;
  end;

@@ -197,6 +197,15 @@ export default function EventAthleteForm({
       else goTo(blocking[0].key);
       return;
     }
+    const removedCategories = (profile.categoryIds || []).filter(id => {
+      if (categoryIds.includes(id)) return false;
+      const prior = categories.find(category => category.id === id);
+      return !prior || prior.gender || !categories.some(category =>
+        categoryIds.includes(category.id) && category.gender === gender && sameAgeDivision(prior, category));
+    });
+    if (connected && removedCategories.length && !window.confirm(
+      "Salvar a troca? O atleta será retirado das inscrições das categorias removidas. Para participar da nova modalidade, inclua o atleta em Minhas inscrições."
+    )) return;
     const values={...liveValues,name:String(liveValues.name||'').trim(),cpf:String(liveValues.cpf||'').replace(/\D/g,'')};
     const personValues={...values};
     for(const [key] of guardianFields)delete personValues[key];
@@ -334,7 +343,7 @@ export default function EventAthleteForm({
           <h3>2. Modalidades e categorias deste evento</h3>
           <p className="form-note">
             Marque as categorias compatíveis com o nascimento e o sexo do atleta.
-            A escolha das provas é feita em Minhas inscrições.
+            Ao salvar a retirada de uma categoria, o atleta sai das inscrições vinculadas a ela. Para participar de outra modalidade, inclua o atleta em Minhas inscrições.
           </p>
           <p className="form-note">
             {birthYearFromDate(birth) !== null
