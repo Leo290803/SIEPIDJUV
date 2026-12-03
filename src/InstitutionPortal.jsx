@@ -712,6 +712,15 @@ export default function InstitutionPortal({
                         events={events}
                         onOpen={(e) => setEventId(e.id)}
                         onDuplicate={setDuplicate}
+                        onDelete={async event => {
+                          try {
+                            await api.deleteUnusedEvent(tenant,event.id);
+                          } catch (error) {
+                            throw Error(readableError(error));
+                          }
+                          setEvents(current=>current.filter(item=>item.id!==event.id));
+                          setMessage("Evento excluído.");
+                        }}
                       />
                     ))}
                   {page === "Escolas" && !schoolArea && (

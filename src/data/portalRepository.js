@@ -161,6 +161,7 @@ export function portalRepository(client) {
     athleteRegistrations: (tenant,id,history,offset,signal) => queryPage("siep_athlete_registrations",{
       p_institution_id:tenant,p_link_id:id,p_history:history,p_offset:offset,
     },signal),
+    deleteUnusedEvent: async (tenant,id) => checked(await client.rpc("siep_delete_unused_event",{p_institution_id:tenant,p_event_id:id})),
     deleteUnusedRecord: async (tenant,kind,id) => checked(await client.rpc("siep_delete_unused_record",{p_institution_id:tenant,p_kind:kind,p_record_id:id})),
     badgeReadiness: (event,school,role,query,offset,signal,limit=25) => queryPage("siep_badge_readiness_page",{
       p_event_id:event,p_school_id:school,p_role:role||null,p_query:query,p_offset:offset,p_limit:limit,

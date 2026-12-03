@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 
-export default function DeleteRecordButton({ record, onDelete }) {
+export default function DeleteRecordButton({ record, onDelete, title = "Excluir cadastro", description = "A exclusão é permanente. Cadastros com vínculos ou histórico são protegidos." }) {
   const dialog = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,12 +26,12 @@ export default function DeleteRecordButton({ record, onDelete }) {
       onClick={() => { setError(""); dialog.current.showModal(); }}>
       <Trash2 size={14} /> Excluir
     </button>
-    <dialog ref={dialog} className="modal delete-record-dialog" aria-label="Excluir cadastro"
+    <dialog ref={dialog} className="modal delete-record-dialog" aria-label={title}
       onCancel={event => { if (busy) event.preventDefault(); }}>
       <form onSubmit={confirm}>
-        <h2>Excluir cadastro?</h2>
+        <h2>{title}?</h2>
         <p>{record.name}</p>
-        <p>A exclusão é permanente. Cadastros com vínculos ou histórico são protegidos.</p>
+        <p>{description}</p>
         {error && <p className="school-error" role="alert">{error}</p>}
         <div className="school-form-footer">
           <button type="button" className="secondary" autoFocus disabled={busy} onClick={() => dialog.current.close()}>Cancelar</button>

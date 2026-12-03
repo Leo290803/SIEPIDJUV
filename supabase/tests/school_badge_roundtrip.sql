@@ -143,6 +143,35 @@ begin
  if result->>'status' is distinct from 'pending' then
   raise exception 'Nova inscrição reutilizou aprovação anterior';end if;
  execute 'reset role';
+ declare
+  unused_event uuid := gen_random_uuid();
+  unused_sport uuid := gen_random_uuid();
+ begin
+  insert into public.events(id,institution_id,name,edition,status) values(unused_event,tenant,'Evento descartável','2026','draft');
+  insert into public.event_modalities(id,institution_id,event_id,name,classification) values(unused_sport,tenant,unused_event,'Atletismo','individual');
+  insert into public.event_categories(institution_id,event_id,modality_id,name,participation) values(tenant,unused_event,unused_sport,'Livre','individual');
+  perform set_config('request.jwt.claim.sub',school_user::text,true);
+  execute 'set local role authenticated';
+  begin
+   perform public.siep_delete_unused_event(tenant,unused_event);
+   raise exception 'Escola excluiu evento';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub',admin_user::text,true);
+  execute 'set local role authenticated';
+  begin
+   perform public.siep_delete_unused_event(tenant,ev);
+   raise exception 'Evento com inscrições foi excluído';
+  exception when check_violation then null;
+  end;
+  perform public.siep_delete_unused_event(tenant,unused_event);
+  execute 'reset role';
+  if exists(select 1 from public.events where id=unused_event)
+    or exists(select 1 from public.event_categories where event_id=unused_event) then
+   raise exception 'Evento sem inscritos ou suas configurações permaneceram';
+  end if;
+ end;
  raise exception 'rollback_school_badge_roundtrip' using errcode='ZX001';
  exception when sqlstate 'ZX001' then null;
  end;
