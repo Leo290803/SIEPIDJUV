@@ -1,0 +1,15 @@
+.registration-dashboard { margin-bottom: 18px; }
+.registration-dashboard-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+.registration-dashboard-counts > div {
+  padding: 12px;
+  border: 1px solid #dce3ed;
+  border-radius: 4px;
+  background: #f7f9fc;
+}
+.registration-dashboard-counts dt { color: #46566b; font-size: 12px; }
+.registration-dashboard-counts dd { margin: 7px 0 0; font-size: 25px; font-variant-numeric: tabular-nums; }

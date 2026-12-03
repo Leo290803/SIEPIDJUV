@@ -1,3 +1,4 @@
+import RegistrationDashboard from "./RegistrationDashboard.jsx";
 import StaffConference from "./StaffConference.jsx";
 import NotificationBell from "./NotificationBell.jsx";
 import {notificationTitle,notificationPath} from "./notificationModel.js";
@@ -621,12 +622,6 @@ export default function InstitutionPortal({
                                 data.summary?.pendingLinks || 0,
                                 "Gestores",
                               ],
-                              [
-                                ClipboardList,
-                                "Inscrições para análise",
-                                data.summary?.submitted || 0,
-                                "Inscrições",
-                              ],
                             ]
                         ).map(([Icon, label, count, target]) => (
                           <button
@@ -645,6 +640,8 @@ export default function InstitutionPortal({
                           </button>
                         ))}
                       </section>
+                      {!schoolArea && <RegistrationDashboard events={events} counts={data.summary?.registrationCounts}
+                        onOpen={() => go("Inscrições")}/>}
                       {!schoolArea && (
                         <EventTable
                           events={events}
