@@ -23,6 +23,12 @@ begin
  if (select count(*) from public.siep_eligible_athletes(ev,school,mixed,proof)) <> 2 then
   raise exception 'A prova mista deve listar atletas do feminino e do masculino';
  end if;
+ -- Older athlete profiles selected the mixed category directly.
+ perform public.siep_save_participation(ev,school,p1,array[mixed],'{}',true);
+ if not exists(select 1 from public.siep_eligible_athletes(ev,school,cat) a where a.person_id=p1)
+  or exists(select 1 from public.siep_eligible_athletes(ev,school,male) a where a.person_id=p1) then
+  raise exception 'Cadastro misto antigo não respeitou a categoria do sexo do atleta';
+ end if;
  payload1:=jsonb_build_array(jsonb_build_object('participation_id',part1,'slot_number',1));
  payload2:=payload1||jsonb_build_array(jsonb_build_object('participation_id',part2,'slot_number',2));
  result:=public.siep_complete_registration(gen_random_uuid(),ev,school,cat,null,payload1,'[]');
