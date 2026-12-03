@@ -172,6 +172,34 @@ begin
    raise exception 'Evento sem inscritos ou suas configurações permaneceram';
   end if;
  end;
+ declare
+  staff_link public.school_people;
+  staff_person public.people;
+  updated_role uuid:=gen_random_uuid();
+ begin
+  insert into public.event_staff_roles(id,institution_id,event_id,name)
+  values(updated_role,tenant,other_event,'Chefe de delegação'),
+        (gen_random_uuid(),tenant,ev,'Chefe de delegação');
+  select * into staff_link from public.school_people where school_id=school and person_id=professional and role='staff';
+  select * into staff_person from public.people where id=professional;
+  perform set_config('request.jwt.claim.sub',admin_user::text,true);
+  execute 'set local role authenticated';
+  detail:=public.siep_staff_conference_detail(tenant,other_event,school,professional);
+  perform public.siep_review_staff(tenant,other_event,school,professional,(detail->>'revision')::int,detail->>'fingerprint','approved','Conferido');
+  perform set_config('request.jwt.claim.sub',school_user::text,true);
+  perform public.siep_save_connected_person(tenant,school,'staff',
+   to_jsonb(staff_person)||jsonb_build_object('position','Chefe de delegação'),staff_link.id,null,staff_link.version);
+  result:=public.siep_staff_event_status(tenant,other_event,school,array[professional]);
+  if result->>professional::text is distinct from 'approved' then
+   raise exception 'Troca de função perdeu aprovação ou não atualizou inscrição: %',result;
+  end if;
+  perform set_config('request.jwt.claim.sub',admin_user::text,true);
+  detail:=public.siep_staff_conference_detail(tenant,other_event,school,professional);
+  if detail#>>'{roles,0,name}' is distinct from 'Chefe de delegação' then
+   raise exception 'Inscrição manteve função anterior: %',detail;
+  end if;
+  execute 'reset role';
+ end;
  update public.events set status='closed' where id in (ev,other_event);
  perform set_config('request.jwt.claim.sub',school_user::text,true);
  execute 'set local role authenticated';
